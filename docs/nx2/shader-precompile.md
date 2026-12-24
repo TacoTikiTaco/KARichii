@@ -53,6 +53,16 @@ Measured on the EGLA-304 cold OoT capture (nx2 6d75240938, RTX 5070 Ti, `precach
 
 So shaders made 38% of the over-budget time and nearly every freeze, and the compute share is the part this option can remove. Kirby Air Riders is the same pattern, only worse. Build 338 on an RTX 3080 with no cached records had 46 compute dispatch waits over 1 s, up to 7.7 s and 179 s in all (EGLA-349). Until now the precache found none of Kirby's programs. #1117's reader found 8,091 compute programs on retail 1.3.3, among them all 745 that one recorded race used. EGLA-75 measured that the game-file precache covers 95% of OoT's and 70% of MKW's recorded compute keys. Whether the guessed reads give the same SPIR-V as play has not been measured (#579 claims 95%). Since #2104, an unbuilt compute dispatch can be skipped instead of waited for, so a precached program also avoids a skipped effect. Kirby Air Riders' compute programs now come from its asset packs. Games whose programs neither the container readers nor the asset pack reader find get only the recorded-pipeline half. Before the asset pack reader that included Mario Tennis Fever, which hasn't been rechecked with it.
 
+## A program's own constants and local memory (Kirby Air Riders, 2026-12-23)
+
+Compared with 2,862 compute programs one player's cache recorded, the file of builder version 4 has the exact values for a little over half (57% of 2,316 in another cache of the same player):
+
+- Textures, formats and storage pointers: all guessed right, except in 6 records.
+- 694 programs read constant buffer 1, which native translation folds into the SPIR-V. The guess was 0. It holds the program's own constants (literals such as 0x10 or 0x18, jump tables), and they stand in the game file behind the instructions: control byte 60 has their size, byte 64 their offset in the code. All 694 had recorded exactly those values. Builder version 5 records them in the entry (`ProgramConstants`).
+- Programs that use local memory failed (1,351 of 6,903 in one precache), as the entry records no high local allocation. It was 0 in all 672 records that use local memory, so `GuessMissing` now answers 0.
+
+To check this offline, without a GPU: the hidden test `[warm_compare]` translates pairs of prepared and recorded entries (`EDEN_WARM_COMPARE`) and compares the SPIR-V.
+
 ## Measuring warm hits on a real dump
 
 A program found isn't a hit. It counts only when the warm file's key (code hash, shared memory, workgroup) equals a key the game dispatches. Run this on the owner's machine with a scratch profile:

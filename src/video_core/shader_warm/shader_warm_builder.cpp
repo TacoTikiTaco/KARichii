@@ -276,7 +276,8 @@ private:
                 LOG_DEBUG(Render_Vulkan, "Shader precache: program not converted: {}", *error);
                 return result;
             }
-            result.bytes = ComputeEntry(lowered, job.control, result.compute_key);
+            result.bytes = ComputeEntry(lowered, job.control, result.compute_key,
+                                        ProgramConstants(job.program, job.control));
             result.ok = true;
         } catch (const std::exception& e) {
             LOG_DEBUG(Render_Vulkan, "Shader precache: conversion failed: {}", e.what());

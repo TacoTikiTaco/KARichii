@@ -24,8 +24,8 @@ constexpr u32 WarmCacheVersion = VideoCommon::VulkanPipelineCacheVersion;
 /// What the builder finds in the game files, recorded in the precache's count file. A file built by
 /// an older builder is built again at launch (WarmFilesStale). 2: Mario Kart World's .esetb
 /// effects. 3: .ptcl particle effects (Fire Emblem). 4: bare programs in the zstd frames of asset
-/// packs (Kirby Air Riders).
-constexpr u32 WarmBuilderVersion = 4;
+/// packs (Kirby Air Riders). 5: each program's own constants (ProgramConstants).
+constexpr u32 WarmBuilderVersion = 5;
 
 using ComputeKey = std::array<u8, 24>;
 
@@ -50,14 +50,23 @@ struct ComputeControl {
     std::array<u32, 3> workgroup{};
     u32 shared_memory{};
     u32 local_memory{};
+    u32 constants_size{};   ///< Bytes of the program's own constants, 0 for most programs
+    u32 constants_offset{}; ///< Where they begin in the code: behind the instructions
 };
 
-/// Workgroup (control bytes 88, 92, 96), shared memory (byte 100 rounded up to 256) and local
-/// memory (byte 104). Empty when the control is too short.
+/// Workgroup (control bytes 88, 92, 96), shared memory (byte 100 rounded up to 256), local memory
+/// (byte 104) and the program's own constants (size at byte 60, offset at byte 64). Empty when the
+/// control is too short.
 std::optional<ComputeControl> ReadComputeControl(std::span<const u8> control);
 
-/// One compute entry (env count, env, code, compute trailer, key); `key` gets the 24-byte key.
+/// The constants a program brings along behind its instructions: jump tables and literals. The
+/// driver binds them as constant buffer 1, whose words native translation folds into the SPIR-V.
+/// Empty when the program has none or they lie outside its code.
+std::span<const u8> ProgramConstants(std::span<const u8> program, const ComputeControl& control);
+
+/// One compute entry (env count, env, code, constants, compute trailer, key); `key` gets the
+/// 24-byte key. `constants` are recorded as the words of constant buffer 1.
 std::vector<u8> ComputeEntry(const LoweredCode& lowered, const ComputeControl& control,
-                             ComputeKey& key);
+                             ComputeKey& key, std::span<const u8> constants = {});
 
 } // namespace VideoCommon::ShaderWarm

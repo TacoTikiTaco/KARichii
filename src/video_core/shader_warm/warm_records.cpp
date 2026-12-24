@@ -16,6 +16,9 @@ namespace {
 
 constexpr size_t EnvHeaderSize = 6 * 8 + 7 * 4;
 constexpr u32 ComputeStage = 5;
+/// The constant buffer that holds a program's own constants, and the most a buffer can hold
+constexpr u64 ConstantsBank = 1;
+constexpr size_t MaxConstantsSize = 0x10000;
 
 template <typename T>
 void Put(std::vector<u8>& out, T value) {
@@ -118,19 +121,36 @@ std::optional<ComputeControl> ReadComputeControl(std::span<const u8> control) {
     result.shared_memory =
         static_cast<u32>((u64{Get<u32>(control, 100)} + 255) / 256 * 256);
     result.local_memory = Get<u32>(control, 104);
+    result.constants_size = Get<u32>(control, 60);
+    result.constants_offset = Get<u32>(control, 64);
     return result;
 }
 
+std::span<const u8> ProgramConstants(std::span<const u8> program, const ComputeControl& control) {
+    const size_t size = control.constants_size;
+    const size_t offset = control.constants_offset;
+    if (size > MaxConstantsSize || offset > program.size() || size > program.size() - offset) {
+        return {};
+    }
+    return program.subspan(offset, size);
+}
+
 std::vector<u8> ComputeEntry(const LoweredCode& lowered, const ComputeControl& control,
-                             ComputeKey& key) {
+                             ComputeKey& key, std::span<const u8> constants) {
+    const size_t constant_words = constants.size() / sizeof(u32);
     std::vector<u8> out;
-    out.reserve(4 + EnvHeaderSize + lowered.code.size() + 16 + key.size());
+    out.reserve(4 + EnvHeaderSize + lowered.code.size() +
+                constant_words * (sizeof(u64) + sizeof(u32)) + 16 + key.size());
     Put<u32>(out, 1);
     // Like InitializeNativeCode: the program's own bank when it names one.
     const u32 texture_bound = lowered.texture_buffer != ~0U ? lowered.texture_buffer : 0;
-    PutEnvHeader(out, lowered.code.size(), 0, control.local_memory, texture_bound, 80,
-                 ComputeStage);
+    PutEnvHeader(out, lowered.code.size(), constant_words, control.local_memory, texture_bound,
+                 80, ComputeStage);
     PutBytes(out, lowered.code);
+    for (size_t word = 0; word < constant_words; ++word) {
+        Put<u64>(out, ConstantsBank << 32 | word * sizeof(u32)); // MakeCbufKey
+        Put<u32>(out, Get<u32>(constants, word * sizeof(u32)));
+    }
     for (const u32 size : control.workgroup) {
         Put<u32>(out, size);
     }
