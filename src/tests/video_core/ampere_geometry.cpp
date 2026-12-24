@@ -107,8 +107,10 @@ TEST_CASE("Ampere geometry programs lower their output instructions", "[video_co
     INFO(lowered.error << " at " << lowered.error_offset);
     REQUIRE(static_cast<bool>(lowered));
     REQUIRE(lowered.source_size == sizeof(GEOMETRY_PROGRAM));
+    // The setup lowers to one instruction, the handler offset it leaves in R3.
+    REQUIRE(lowered.instructions[0] == 0x010000000d07f003ULL); // MOV32I R3, 0xd0
     for (size_t index = 0; index <= Shader::Ampere::GeometryExitSetupInstructions; ++index) {
-        REQUIRE(lowered.source_instruction_offsets[index] == 0);
+        REQUIRE(lowered.source_instruction_offsets[index] == (index < 2 ? 0 : 1));
     }
     REQUIRE(Contains(lowered, 0x5c98078000070001ULL)); // MOV R1, R0
     REQUIRE(Contains(lowered, 0xfbe000800ff70002ULL)); // OUT.EMIT R2, R0, RZ

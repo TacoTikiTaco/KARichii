@@ -302,9 +302,14 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
         auto insn = code[index];
         result.source_instruction_offsets.push_back(static_cast<u32>(result.instructions.size()));
         if (dead_instructions[index]) continue;
-        if (geometry_exit && (index < GeometryExitSetupInstructions ||
-            index * sizeof(Instruction) == geometry_exit->handler + sizeof(Instruction)))
+        if (geometry_exit &&
+            (index < GeometryExitSetupInstructions ||
+             index * sizeof(Instruction) == geometry_exit->handler + sizeof(Instruction))) {
+            if (index == 1) // MOV R3, handler: the body may still read it.
+                result.instructions.push_back(0x010000000007f003ULL |
+                                              (u64{geometry_exit->handler} << 20));
             continue;
+        }
         u32 opcode = insn.Bits(0, 12);
         if (insn.Bits(12, 4) == 15) continue; // @!PT: never executes (compiler padding)
         const bool after_unconditional_backward_branch = previous_unconditional_backward_branch;
