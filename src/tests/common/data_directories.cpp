@@ -7,12 +7,14 @@
 
 using namespace Common::FS;
 
-TEST_CASE("Lichii keeps its data apart from Eden's", "[fs]") {
+TEST_CASE("KARichii keeps its data apart from Lichii's and Eden's", "[fs]") {
     const auto& data = GetEdenPath(EdenPath::EdenDir);
     if (data.filename() == "user") {
         SKIP("portable user directory in use");
     }
-    CHECK(data.filename() == "lichii");
+    CHECK(data.filename() == "karichii");
+    CHECK(GetLegacyPath(LichiiDir).filename() == "lichii");
+    CHECK(GetLegacyPath(LichiiDir).parent_path() == data.parent_path());
     CHECK(GetLegacyPath(LegacyEdenDir).filename() == "eden");
     CHECK(GetLegacyPath(LegacyEdenDir).parent_path() == data.parent_path());
 }

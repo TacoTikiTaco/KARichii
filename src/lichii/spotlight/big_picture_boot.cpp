@@ -424,7 +424,7 @@ QPixmap MakeTile(const QPixmap& artwork) {
 }
 
 const QString& BrandName() {
-    static const QString name = QStringLiteral("Lichii");
+    static const QString name = QStringLiteral("KARichii");
     return name;
 }
 

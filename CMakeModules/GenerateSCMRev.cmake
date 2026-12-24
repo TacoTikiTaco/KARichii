@@ -13,7 +13,7 @@ endfunction()
 
 get_timestamp(BUILD_DATE)
 
-if (LICHII_BUILD_TAG MATCHES "^build-[0-9]+$" OR LICHII_BUILD_TAG STREQUAL "nightly")
+if (LICHII_BUILD_TAG MATCHES "^(build|karichii)-[0-9]+$" OR LICHII_BUILD_TAG STREQUAL "nightly")
     set(BUILD_VERSION "${LICHII_BUILD_TAG}")
     set(IS_DEV_BUILD false)
 elseif (DEFINED GIT_RELEASE)
@@ -33,7 +33,7 @@ else()
 endif()
 
 set(GIT_DESC ${BUILD_VERSION})
-if (NOT (LICHII_BUILD_TAG MATCHES "^build-[1-9][0-9]*$" OR LICHII_BUILD_TAG STREQUAL "nightly"))
+if (NOT (LICHII_BUILD_TAG MATCHES "^(build|karichii)-[1-9][0-9]*$" OR LICHII_BUILD_TAG STREQUAL "nightly"))
     set(LICHII_BUILD_LABEL "")
 endif()
 string(REPLACE "\\" "\\\\" LICHII_BUILD_LABEL "${LICHII_BUILD_LABEL}")
@@ -48,15 +48,16 @@ endif()
 
 # Generate cpp with Git revision from template
 
-set(BUILD_AUTO_UPDATE_STABLE_REPO "zortos293/Lichii")
+# KARichii asks its own repository, never Lichii's: an update from there would replace it.
+set(BUILD_AUTO_UPDATE_STABLE_REPO "TacoTikiTaco/Lichii")
 set(BUILD_AUTO_UPDATE_STABLE_API "api.github.com")
-set(BUILD_AUTO_UPDATE_API_PATH "/repos/zortos293/Lichii/releases?per_page=100")
+set(BUILD_AUTO_UPDATE_API_PATH "/repos/TacoTikiTaco/Lichii/releases?per_page=100")
 set(BUILD_AUTO_UPDATE_WEBSITE "https://github.com")
-set(BUILD_AUTO_UPDATE_REPO "zortos293/Lichii")
+set(BUILD_AUTO_UPDATE_REPO "TacoTikiTaco/Lichii")
 if (NIGHTLY_BUILD)
-    set(REPO_NAME "Lichii Nightly")
+    set(REPO_NAME "KARichii Nightly")
 else()
-    set(REPO_NAME "Lichii")
+    set(REPO_NAME "KARichii")
 endif()
 
 set(BUILD_ID ${GIT_REFSPEC})

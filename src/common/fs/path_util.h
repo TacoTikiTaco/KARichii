@@ -60,6 +60,11 @@ enum EmuPath {
     SuyuConfigDir,
     SuyuCacheDir,
 
+    // the emulator KARichii is a fork of
+    LichiiDir,
+    LichiiConfigDir,
+    LichiiCacheDir,
+
     // used exclusively for save data linking
     RyujinxDir,
 };

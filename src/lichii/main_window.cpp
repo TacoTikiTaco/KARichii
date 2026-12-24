@@ -2708,6 +2708,7 @@ void MainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_Firmware_From_ZIP, &MainWindow::OnInstallFirmwareFromZIP);
     connect_menu(ui->action_Install_Keys, &MainWindow::OnInstallDecryptionKeys);
     connect_menu(ui->action_Mod_Store, &MainWindow::OnOpenModStore);
+    ui->action_Mod_Store->setVisible(false); // See OpenModStore
 #ifdef ENABLE_UPDATE_CHECKER
     connect_menu(ui->action_Check_For_Updates, [this] { CheckForUpdates(true); });
 #else
@@ -3443,7 +3444,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     if (close_pending) {
         return;
     }
-    LOG_INFO(Frontend, "Lichii starting...");
+    LOG_INFO(Frontend, "KARichii starting...");
     report_session.reset();
     game_list->SetReportableProgramId(0);
 
@@ -6528,6 +6529,15 @@ bool MainWindow::OpenModStore(QWidget* parent, u64 initial_title_id, const std::
         system.IsPoweredOn()) {
         return false;
     }
+    // The store is a server Lichii's author runs for Lichii, so KARichii only opens one whose
+    // address the player entered.
+    if (const auto& url = UISettings::values.mod_store_api_url; url.GetValue() == url.GetDefault()) {
+        QMessageBox::information(
+            parent, tr("Mod Store"),
+            QStringLiteral("The Mod Store belongs to Lichii and is off in KARichii. You can still add "
+                           "mods from a folder or a ZIP in the game's add-ons."));
+        return false;
+    }
     if (nx_metadata_write_in_progress) {
         QMessageBox::information(parent, tr("Mod Store"),
                                  tr("Wait for the NX metadata edit to finish before browsing mods."));
@@ -9446,9 +9456,11 @@ void MainWindow::LoadTranslation() {
         LOG_WARNING(Frontend, "No UI translation for \"{}\" in this build, showing English",
                     language);
     }
+    qApp->installTranslator(&brand_translator);
 }
 
 void MainWindow::OnLanguageChanged(const QString& locale) {
+    qApp->removeTranslator(&brand_translator);
     if (UISettings::values.language.GetValue() != std::string("en"))
         qApp->removeTranslator(&translator);
     qApp->removeTranslator(&qt_translator);

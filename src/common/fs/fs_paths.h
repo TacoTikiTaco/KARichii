@@ -7,7 +7,7 @@
 
 // Lichii data directories
 
-#define EDEN_DIR "lichii"
+#define EDEN_DIR "karichii"
 #define EDEN_LEGACY_DIR "eden"
 #define PORTABLE_DIR "user"
 
@@ -35,6 +35,7 @@
 #define ICONS_DIR "icons"
 
 // Compatibility with other emulators
+#define LICHII_DIR "lichii"
 #define CITRON_DIR "citron"
 #define SUDACHI_DIR "sudachi"
 #define YUZU_DIR "yuzu"

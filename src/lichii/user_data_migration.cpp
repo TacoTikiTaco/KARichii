@@ -109,7 +109,8 @@ void UserDataMigrator::ShowMigrationPrompt(QMainWindow* main_window) {
 
     const auto update_cache_default = [&] {
         const Emulator& emu = found.at(source->currentIndex());
-        clear_shaders->setChecked(emu.e_user_dir != Common::FS::LegacyEdenDir);
+        clear_shaders->setChecked(emu.e_user_dir != Common::FS::LegacyEdenDir &&
+                                  emu.e_user_dir != Common::FS::LichiiDir);
         clear_shaders->setEnabled(!link_old->isChecked());
         // A profile folder that is a link (e.g. a junction to another drive) can be copied or
         // linked, but Move would rename the real folder behind the link, so it is not offered.
@@ -117,10 +118,13 @@ void UserDataMigrator::ShowMigrationPrompt(QMainWindow* main_window) {
         for (const auto dir : {emu.e_user_dir, emu.e_config_dir, emu.e_cache_dir}) {
             linked = linked || Common::FS::IsSymlink(Common::FS::GetLegacyPath(dir));
         }
-        if (linked && clear_old->isChecked()) {
+        // Lichii stays usable beside KARichii: its data is only copied, never moved or shared.
+        const bool copy_only = emu.e_user_dir == Common::FS::LichiiDir;
+        if (copy_only || (linked && clear_old->isChecked())) {
             keep_old->setChecked(true);
         }
-        clear_old->setEnabled(!linked);
+        clear_old->setEnabled(!linked && !copy_only);
+        link_old->setEnabled(!copy_only);
     };
     QObject::connect(source, &QComboBox::currentIndexChanged, &migration_prompt,
                      update_cache_default);

@@ -15,7 +15,8 @@ typedef struct Emulator {
     Common::FS::EmuPath e_cache_dir;
 
     const QString name() const {
-        return QObject::tr(m_name);
+        // Not translated: BrandTranslator would turn "Lichii" into this program's own name.
+        return QString::fromUtf8(m_name);
     }
 } Emulator;
 
@@ -25,7 +26,8 @@ typedef struct Emulator {
             Common::FS::enumName##CacheDir                                                         \
     }
 
-static constexpr std::array<Emulator, 5> legacy_emus = {
+static constexpr std::array<Emulator, 6> legacy_emus = {
+    STRUCT_EMU("Lichii", Lichii),
     STRUCT_EMU(QT_TR_NOOP("Citron"), Citron),   STRUCT_EMU(QT_TR_NOOP("Sudachi"), Sudachi),
     STRUCT_EMU(QT_TR_NOOP("Suyu"), Suyu),       STRUCT_EMU(QT_TR_NOOP("Yuzu"), Yuzu),
     STRUCT_EMU(QT_TR_NOOP("Eden"), LegacyEden),

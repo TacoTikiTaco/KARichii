@@ -36,6 +36,7 @@
 #include "qt_common/qt_common.h"
 #include "qt_common/util/game.h"
 #include "lichii/compatibility_report.h"
+#include "lichii/util/brand_translator.h"
 #include "lichii/game/common.h"
 #include "lichii/hotkeys.h"
 #include "lichii/user_data_migration.h"
@@ -774,6 +775,7 @@ private:
     QTranslator translator;
     // Qt's own texts (standard buttons, the macOS application menu), in the same language.
     QTranslator qt_translator;
+    BrandTranslator brand_translator{&translator};
 
     // Install progress dialog
     QProgressDialog* install_progress = nullptr;

@@ -51,7 +51,7 @@ QString WhatHappened(const BugReports::AutomaticReport& report) {
         return game.isEmpty() ? BugReporter::tr("The game didn’t start")
                               : BugReporter::tr("%1 didn’t start").arg(game);
     }
-    return BugReporter::tr("%1 crashed").arg(game.isEmpty() ? QStringLiteral("Lichii") : game);
+    return BugReporter::tr("%1 crashed").arg(game.isEmpty() ? QStringLiteral("KARichii") : game);
 }
 
 } // namespace

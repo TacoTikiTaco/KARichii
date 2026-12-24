@@ -39,6 +39,7 @@
 
 #include "lichii/spotlight/startup_prompt.h"
 #include "lichii/spotlight/theme.h"
+#include "lichii/util/brand_translator.h"
 #include "main_window.h"
 
 #if defined(__unix__) && !defined(__APPLE__) && !defined(__ANDROID__)
@@ -163,7 +164,7 @@ static void PrintInformation(const std::string& text) {
     const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
     if (out == nullptr || out == INVALID_HANDLE_VALUE || GetFileType(out) == FILE_TYPE_UNKNOWN) {
         if (!AttachConsole(ATTACH_PARENT_PROCESS) || !freopen("CONOUT$", "w", stdout)) {
-            MessageBoxW(nullptr, Common::UTF8ToUTF16W(text).c_str(), L"Lichii",
+            MessageBoxW(nullptr, Common::UTF8ToUTF16W(text).c_str(), L"KARichii",
                         MB_OK | MB_ICONINFORMATION);
             return;
         }
@@ -258,7 +259,7 @@ int main(int argc, char* argv[]) {
 
     // Init settings params
     QCoreApplication::setOrganizationName(QStringLiteral("eden"));
-    QCoreApplication::setApplicationName(QStringLiteral("Lichii"));
+    QCoreApplication::setApplicationName(QStringLiteral("KARichii"));
 
     // Increases the maximum open file limit.
     // TODO: This should be common to all frontends.
@@ -338,6 +339,9 @@ int main(int argc, char* argv[]) {
     g_previous_qt_message_handler = qInstallMessageHandler(EndOnX11ConnectionLoss);
 #endif
     QApplication app(argc, argv);
+    // For what is shown before the main window loads its language.
+    BrandTranslator brand_translator;
+    app.installTranslator(&brand_translator);
 
 #ifdef _WIN32
     OverrideWindowsFont();

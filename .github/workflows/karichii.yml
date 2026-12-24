@@ -1,0 +1,260 @@
+# SPDX-FileCopyrightText: Copyright 2026 KARichii contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# KARichii's own build: the Windows package, made with the steps and flags release-binaries.yml uses
+# for Lichii's windows-x86_64 build. It has its own file so that Lichii's updates merge without
+# touching it. Start it by hand (Actions > karichii > Run workflow).
+name: karichii
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Also publish the package as a release (karichii-N) that everybody can download
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: karichii-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: karichii-${{ github.run_number }}
+
+jobs:
+  windows:
+    name: Windows x86_64
+    runs-on: windows-2022
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 3000M
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Exclude build directories from Windows Defender
+        shell: pwsh
+        run: |
+          try {
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP
+            Set-MpPreference -DisableRealtimeMonitoring $true
+          } catch {
+            Write-Host "Skipping Defender tuning: $_"
+          }
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Cache LLVM
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/llvm
+          key: llvm-win64-v1-${{ hashFiles('tools/windows/install-llvm.ps1') }}
+
+      # clang-cl compiles against the MSVC headers, libraries and SDK from the step above.
+      - name: Install LLVM
+        shell: pwsh
+        run: ./tools/windows/install-llvm.ps1
+
+      - name: Install glslang
+        shell: pwsh
+        run: ./tools/windows/install-glslang.ps1
+
+      - name: Install ccache
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'ccache.zip'
+          & curl.exe -fsSL --retry 3 --retry-delay 2 -o $zip https://github.com/ccache/ccache/releases/download/v4.14.2/ccache-4.14.2-windows-x86_64.zip
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download ccache" }
+          if ((Get-FileHash -Algorithm SHA256 $zip).Hash -ne '6993ce645e53192cec592ee23186200b574ac4c59097ecde8d9cfd681b47ae84') {
+              throw 'ccache checksum mismatch'
+          }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          Join-Path $env:RUNNER_TEMP 'ccache-4.14.2-windows-x86_64' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Cache Qt
+        id: qt-cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/Qt
+          key: qt-6.8.3-${{ runner.os }}-${{ runner.arch }}-v1
+
+      - name: Install Qt
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          dir: ${{ runner.temp }}
+          modules: qtimageformats
+          cache: false
+
+      - name: Configure Qt environment
+        shell: pwsh
+        run: |
+          $qtRoot = Join-Path $env:RUNNER_TEMP 'Qt/6.8.3/msvc2022_64'
+          if (-not (Test-Path (Join-Path $qtRoot 'lib/cmake/Qt6') -PathType Container)) {
+            throw "Qt installation missing at $qtRoot"
+          }
+          $qtRootFwd = $qtRoot.Replace('\', '/')
+          "QT_ROOT_DIR=$qtRootFwd" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "Qt6_DIR=$qtRootFwd" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "QT_PLUGIN_PATH=$qtRootFwd/plugins" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          (Join-Path $qtRoot 'bin') | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Cache CPM downloads
+        uses: actions/cache@v5
+        with:
+          path: .cache/cpm
+          key: cpm-${{ runner.os }}-v3-${{ hashFiles('cpmfile.json', 'CMakeLists.txt', 'CMakeModules/CPM*.cmake', 'externals/**/CMakeLists.txt', 'src/**/CMakeLists.txt') }}
+          restore-keys: cpm-${{ runner.os }}-v3-
+
+      - name: Restore compiler objects
+        id: compiler-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            .ccache
+            .lto-cache
+          key: karichii-objects-v1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: karichii-objects-v1-
+
+      # LICHII_BUG_REPORT_URL stays empty: a report is then only saved on the PC, never sent to
+      # Lichii. ENABLE_UPDATE_CHECKER stays off: the checker reads "build-N" releases, and Lichii's
+      # must not replace this program. ENABLE_FLYHIGH is off because its model is CC BY-NC, and Discord
+      # because the application ID belongs to Eden.
+      - name: Configure
+        shell: bash
+        env:
+          # Prevent Git Bash / MSYS2 from rewriting clang-cl/lld flags like /Z7.
+          MSYS_NO_PATHCONV: 1
+          MSYS2_ARG_CONV_EXCL: "*"
+        run: |
+          set -euo pipefail
+          base_flags="-DWIN32 -D_WINDOWS -DNOMINMAX"
+          src_flags="-Z7 -gcodeview-ghash -flto=thin"
+          lto_cache="/lldltocache:$(cygpath -m "$PWD/.lto-cache") /lldltocachepolicy:prune_interval=0s:prune_after=1h:cache_size_bytes=1600m"
+          cmake -S . -B build/release -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=OFF \
+            -DLICHII_TESTS=OFF \
+            -DLICHII_CMD=ON \
+            -DLICHII_ROOM=OFF \
+            -DLICHII_ROOM_STANDALONE=OFF \
+            -DLICHII_USE_BUNDLED_QT=OFF \
+            -DENABLE_FLYHIGH=OFF \
+            -DENABLE_QT_TRANSLATION=ON \
+            -DLICHII_USE_BUNDLED_SDL3=ON \
+            -DENABLE_UPDATE_CHECKER=OFF \
+            -DLICHII_BUG_REPORT_URL= \
+            "-DLICHII_BUILD_TAG=$TAG" \
+            "-DLICHII_BUILD_LABEL=KARichii ${TAG#karichii-}" \
+            -DLICHII_BUILD_PLATFORM=windows-x86_64 \
+            -DUSE_DISCORD_PRESENCE=OFF \
+            -DUSE_CCACHE=ON \
+            -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
+            -DCMAKE_JOB_POOLS:STRING=link=1 \
+            -DCMAKE_JOB_POOL_LINK=link \
+            "-DCMAKE_C_COMPILER=$LLVM_ROOT/bin/clang-cl.exe" \
+            "-DCMAKE_CXX_COMPILER=$LLVM_ROOT/bin/clang-cl.exe" \
+            "-DCMAKE_LINKER=$LLVM_ROOT/bin/lld-link.exe" \
+            "-DCMAKE_AR=$LLVM_ROOT/bin/llvm-lib.exe" \
+            "-DCMAKE_EXE_LINKER_FLAGS=/DEBUG:GHASH /DEBUG:FULL /OPT:REF /OPT:ICF $lto_cache" \
+            "-DCMAKE_C_FLAGS=$base_flags" \
+            "-DCMAKE_CXX_FLAGS=-EHsc $base_flags" \
+            "-DLICHII_SRC_COMPILE_OPTIONS=$src_flags"
+
+      - name: Build
+        shell: bash
+        env:
+          CCACHE_COMPILERCHECK: string:${{ hashFiles('tools/windows/install-llvm.ps1') }}
+        run: |
+          set -euo pipefail
+          ccache --zero-stats
+          start=$(date +%s)
+          cmake --build build/release --target lichii lichii-cmd --parallel
+          ccache --show-stats
+          ccache --evict-older-than "$(( $(date +%s) - start + 60 ))s"
+
+      - name: Save compiler objects
+        if: steps.compiler-cache.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            .ccache
+            .lto-cache
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+
+      - name: Package
+        shell: pwsh
+        run: |
+          foreach ($file in 'lichii.exe', 'eden-cli.exe', 'fonts/OFL.txt') {
+            if (-not (Test-Path "build/release/bin/$file" -PathType Leaf)) {
+              throw "build/release/bin/$file was not produced"
+            }
+          }
+          New-Item -ItemType Directory -Force build/release/symbols | Out-Null
+          Move-Item build/release/bin/*.pdb build/release/symbols/
+          windeployqt --release --no-translations build/release/bin/lichii.exe
+          if (Get-ChildItem -Recurse build/release/bin -Filter '*flyhigh*') {
+            throw 'build/release/bin holds FlyHigh files, which must not ship'
+          }
+          Copy-Item LICENSE.txt, docs/KARichii.md build/release/bin/
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: karichii-windows-x86_64
+          path: build/release/bin/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload symbols
+        uses: actions/upload-artifact@v7
+        with:
+          name: karichii-symbols-windows-x86_64
+          path: build/release/symbols/
+          if-no-files-found: error
+          retention-days: 90
+
+  release:
+    name: Publish release
+    needs: windows
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the package
+        uses: actions/download-artifact@v7
+        with:
+          name: karichii-windows-x86_64
+          path: karichii
+
+      - name: Create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd karichii && zip -qr ../karichii-windows-x86_64.zip .)
+          source="https://github.com/${GITHUB_REPOSITORY}/tree/${GITHUB_SHA}"
+          cat > notes.md <<NOTES
+          An unofficial fork of [Lichii](https://github.com/zortos293/Lichii) with fixes for Kirby Air Riders, not made or supported by the Lichii project. [What is different](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/KARichii.md) | [Source code of this build](${source})
+
+          Unpack the zip and start \`lichii.exe\`. It keeps its settings apart from a normal Lichii. No games, keys or firmware are included, and none may be posted here.
+          NOTES
+          gh release create "$TAG" karichii-windows-x86_64.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "KARichii ${TAG#karichii-}" \
+            --notes-file notes.md

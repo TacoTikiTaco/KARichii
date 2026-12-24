@@ -33,7 +33,7 @@ namespace {
 // Inherited Eden Discord Application ID until a dedicated Lichii Discord Application ID is set.
 constexpr char APPLICATION_ID[] = "1397286652128264252";
 
-constexpr char DEFAULT_DISCORD_TEXT[] = "Lichii is an emulator for the Nintendo Switch";
+constexpr char DEFAULT_DISCORD_TEXT[] = "KARichii is an emulator for the Nintendo Switch";
 constexpr char DEFAULT_DISCORD_IMAGE[] =
     "https://raw.githubusercontent.com/zortos293/Lichii/nx2/dist/lichii.png";
 
@@ -45,9 +45,9 @@ s64 CurrentUnixSeconds() {
 
 std::string EmulatorVersionText() {
     if (Common::g_build_version[0] == '\0') {
-        return std::string{"Lichii"};
+        return std::string{"KARichii"};
     }
-    return fmt::format("Lichii {}", Common::g_build_version);
+    return fmt::format("KARichii {}", Common::g_build_version);
 }
 
 QString GetCoverSlug(const std::string& title) {

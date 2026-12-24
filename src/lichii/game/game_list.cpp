@@ -1264,7 +1264,9 @@ void GameList::AddGamePopup(Spotlight::Menu& context_menu, u64 program_id, const
     QMenu* artwork = group(*more, tr("Artwork"), u"image");
     artwork->menuAction()->setVisible(program_id != 0);
     QAction* lookup_artwork = artwork->addAction(tr("Look up artwork on SteamGridDB"));
-    if (program_id != 0 && program_id == reportable_program_id) {
+    // Off in KARichii: Lichii's compatibility site takes reports about Lichii's own builds.
+    constexpr bool offer_compatibility_report = false;
+    if (offer_compatibility_report && program_id != 0 && program_id == reportable_program_id) {
         auto* report = add(*more, tr("Submit compatibility report…"), u"bug");
         connect(report, &QAction::triggered, this,
                 [this, program_id] { emit ReportCompatibilityRequested(program_id); });

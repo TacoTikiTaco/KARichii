@@ -169,7 +169,7 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     auto* identity = new QVBoxLayout;
     identity->setSpacing(4);
     const auto label = QString::fromUtf8(Common::g_build_label);
-    auto* name = new QLabel(label.isEmpty() ? QStringLiteral("Lichii") : label, this);
+    auto* name = new QLabel(label.isEmpty() ? QStringLiteral("KARichii") : label, this);
     name->setFont(Spotlight::DisplayFont(look.active ? look.Px(25, 17, 18)
                                                      : label.isEmpty() ? 34 : 19));
     name->setWordWrap(true);
@@ -200,9 +200,12 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     const auto copy = Spotlight::Font(look.active ? look.Px(21, 14, 15) : 13, 400);
     const auto ink = look.active ? Spotlight::Color::TextSoft() : Spotlight::Color::TextSecondary();
     auto* about = AboutLabel(this, QStringLiteral("labelAbout"), copy, ink);
-    about->setText(tr("Lichii is an experimental open-source emulator for the Nintendo Switch 2, "
-                      "based on Eglantine and Eden.\n\nThis software should not be used to play "
-                      "games you have not legally obtained."));
+    // Not translated: these texts mean Lichii itself, which BrandTranslator would rename.
+    about->setText(QStringLiteral(
+        "KARichii is an unofficial fork of Lichii, the experimental open-source emulator for the "
+        "Nintendo Switch 2, with fixes for Kirby Air Riders that are on their way to Lichii. It is "
+        "not made or supported by the Lichii project.\n\nThis software should not be used to play "
+        "games you have not legally obtained."));
     layout->addWidget(about);
 
     auto* links = new QWidget(this);
@@ -223,11 +226,13 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
         QStringView icon;
     };
     const Link link_targets[] = {
-        {tr("Source Code"), QStringLiteral("https://github.com/zortos293/Eglantine"), u"github-logo"},
-        {tr("Report an Issue"), QStringLiteral("https://github.com/zortos293/Eglantine/issues"),
+        {tr("Source Code"), QStringLiteral("https://github.com/TacoTikiTaco/Lichii"), u"github-logo"},
+        {tr("Report an Issue"), QStringLiteral("https://github.com/TacoTikiTaco/Lichii/issues"),
          u"bug"},
+        {QStringLiteral("Lichii, which KARichii is built on"),
+         QStringLiteral("https://github.com/zortos293/Lichii"), u"link"},
         {tr("Credits and License"),
-         QStringLiteral("https://github.com/zortos293/Eglantine#credits-and-license"), u"info"},
+         QStringLiteral("https://github.com/zortos293/Lichii#credits-and-license"), u"info"},
     };
     for (const auto& [text, url, icon] : link_targets) {
         if (!look.active && links_layout->count() > 0) {
