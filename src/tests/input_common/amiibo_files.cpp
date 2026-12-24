@@ -41,6 +41,27 @@ TEST_CASE("Virtual amiibo distinguishes raw images from NFC text regardless of e
         CHECK(data == expected);
     }
 
+    SECTION("The game is told the tag's own UID") {
+        // 04 A1 B2 C3 D4 E5 F6 with its check bytes, as a dump of the tag and as a decrypted file.
+        const std::vector<u8> uid{0x04, 0xA1, 0xB2, 0xC3, 0xD4, 0xE5, 0xF6};
+        const std::string tag_start = "\x04\xA1\xB2\x9F\xC3\xD4\xE5\xF6\x04";
+        const std::string locks = "\x48\x0F\xE0\xF1\x10\xFF\xEE";
+        std::string bytes(540, '\0');
+        SECTION("dump") {
+            bytes.replace(0, tag_start.size(), tag_start);
+            bytes.replace(tag_start.size(), locks.size(), locks);
+        }
+        SECTION("decrypted file") {
+            bytes.replace(0, 1, tag_start, 8, 1);
+            bytes.replace(1, locks.size(), locks);
+            bytes.replace(0x1D4, 8, tag_start, 0, 8);
+        }
+        REQUIRE(load(bytes) == VirtualAmiibo::Info::Success);
+        const auto status = reader.GetNfc(pad);
+        CHECK(status.uuid_length == 7);
+        CHECK(std::vector<u8>(status.uuid.begin(), status.uuid.begin() + 7) == uid);
+    }
+
     SECTION("Flipper text is not a raw image even at an accepted file size") {
         const auto size = GENERATE(532, 540, 572, 1024, 4096);
         CAPTURE(size);

@@ -3,6 +3,8 @@
 
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <algorithm>
+#include <array>
 #include <cstring>
 #include <string_view>
 #include <fmt/ranges.h>
@@ -20,6 +22,19 @@ constexpr PadIdentifier identifier = {
     .port = 0,
     .pad = 0,
 };
+
+namespace {
+/// The 7-byte UID of an amiibo file. A dump of the tag starts with it: 3 bytes, a check byte that
+/// is not part of the UID, 4 bytes. A decrypted ("plain") file keeps the same 8 bytes at 0x1D4 and
+/// starts with the lock bytes and the capability container instead.
+std::array<u8, 7> AmiiboUid(std::span<const u8> file) {
+    constexpr std::size_t plain_uid_offset = 0x1D4;
+    constexpr std::array<u8, 6> locks_and_container{0x0F, 0xE0, 0xF1, 0x10, 0xFF, 0xEE};
+    const bool is_plain = std::ranges::equal(file.subspan(2, 6), locks_and_container);
+    const auto uid = file.subspan(is_plain ? plain_uid_offset : 0, 8);
+    return {uid[0], uid[1], uid[2], uid[4], uid[5], uid[6], uid[7]};
+}
+} // Anonymous namespace
 
 VirtualAmiibo::VirtualAmiibo(std::string input_engine_) : InputEngine(std::move(input_engine_)) {}
 
@@ -232,7 +247,12 @@ VirtualAmiibo::Info VirtualAmiibo::LoadAmiibo(std::span<u8> data) {
     state = State::TagNearby;
     status.state = Common::Input::NfcState::NewAmiibo,
     memcpy(nfc_data.data(), data.data(), data.size_bytes());
-    memcpy(status.uuid.data(), nfc_data.data(), status.uuid_length);
+    if (nfc_data.size() == AmiiboSize) {
+        // Games can tie their save to the UID, so it has to be the one the tag has on a console.
+        std::ranges::copy(AmiiboUid(nfc_data), status.uuid.begin());
+    } else {
+        memcpy(status.uuid.data(), nfc_data.data(), status.uuid_length);
+    }
     SetNfc(identifier, status);
     return Info::Success;
 }
