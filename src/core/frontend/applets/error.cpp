@@ -25,12 +25,14 @@ void DefaultErrorApplet::Close() const {}
 
 void DefaultErrorApplet::ShowError(ErrorCode error, FinishedCallback finished) const {
     LOG_CRITICAL(Service_Fatal, "Application requested error display: {}", FormatError(error));
+    finished();
 }
 
 void DefaultErrorApplet::ShowErrorWithTimestamp(ErrorCode error, std::chrono::seconds time,
                                                 FinishedCallback finished) const {
     LOG_CRITICAL(Service_Fatal, "Application requested error display: {} with timestamp={:016X}",
                  FormatError(error), time.count());
+    finished();
 }
 
 void DefaultErrorApplet::ShowCustomErrorText(ErrorCode error, std::string main_text,
@@ -40,6 +42,7 @@ void DefaultErrorApplet::ShowCustomErrorText(ErrorCode error, std::string main_t
                  FormatError(error));
     LOG_CRITICAL(Service_Fatal, "    Main Text: {}", main_text);
     LOG_CRITICAL(Service_Fatal, "    Detail Text: {}", detail_text);
+    finished();
 }
 
 } // namespace Core::Frontend

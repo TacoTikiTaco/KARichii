@@ -9,6 +9,7 @@ add_executable(tests
     common/thread_worker.cpp
     lichii/vibration_strengths.cpp
     lichii/vulkan_device_selection.cpp
+    core/default_error_applet.cpp
     core/guest_ns_to_host_ns.cpp
     lichii_cmd/display_target.cpp
     lichii_cmd/key_script.cpp
