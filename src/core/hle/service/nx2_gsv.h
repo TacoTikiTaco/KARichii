@@ -48,6 +48,7 @@
 #include "core/perf_stats.h"
 #include "video_core/gpu.h"
 #include "video_core/gpu_split.h"
+#include "video_core/nx2_render_progress.h"
 #include "video_core/framebuffer_config.h"
 #include "core/core_timing.h"
 #include "core/hle/kernel/k_client_session.h"
@@ -2309,6 +2310,7 @@ private:
                                      ? 0
                                      : Nx2FramesAhead(frames_ahead_setting, app_program_id);
         const bool ahead_wait_yields = Nx2AheadWaitYields(frames_ahead_setting, app_program_id);
+        m_patient_waits = Nx2PatientPresent(app_program_id);
         const auto entered = std::chrono::steady_clock::now();
         static const bool fence_trace = [] {
             const char* value = std::getenv("EDEN_NX2_PRESENT_FENCE_TRACE");
@@ -2538,6 +2540,8 @@ private:
     // waits on the CPU) until Eden's GPU thread has processed the frame. Otherwise the game laps
     // the GPU thread and rewrites command memory it hasn't read yet.
     u32 m_wait_timeouts{};
+    u32 m_long_waits{};
+    bool m_patient_waits{};
     struct PresentStats {
         long long frame_us{}, fence_us{}, composite_us{}, pace_us{}, max_fence_us{};
         long long max_frame_us{}, hitches{}, vblanks{}, requested_us{};
@@ -2970,8 +2974,20 @@ private:
         auto& syncpoints = system.Host1x().GetSyncpointManager();
         const auto start = std::chrono::steady_clock::now();
         // Long enough to cover shader/pipeline compile stalls: a game that gets more than a few
-        // command buffers ahead misses the equal-value gates its other channels acquire.
-        const auto deadline = start + std::chrono::milliseconds{4000};
+        // command buffers ahead misses the equal-value gates its other channels acquire. Where
+        // that isn't long enough: Nx2PatientPresent.
+        const auto activity = [this] {
+            const auto& progress = VideoCommon::g_nx2_render_progress;
+            return Nx2FrameWaitLimit::Activity{
+                .building = progress.building.load(std::memory_order_relaxed) != 0,
+                .suspended = system.GPU().HasSuspendedChannels(),
+                .built = progress.built.load(std::memory_order_relaxed),
+                .chunks = progress.chunks.load(std::memory_order_relaxed),
+            };
+        };
+        const u64 built_before =
+            VideoCommon::g_nx2_render_progress.built.load(std::memory_order_relaxed);
+        Nx2FrameWaitLimit limit{m_patient_waits, start, activity()};
         if (!syncpoints.IsReadyGuest(fence_id, fence_value)) {
             // Fixed waits suspend the guest service thread so its core can run other work.
             // Adaptive waits retain their semaphore escape path below.
@@ -2984,9 +3000,9 @@ private:
                     });
                 Kernel::KSynchronizationObject* event = &m_frame_wait_event->GetReadableEvent();
                 while (!syncpoints.IsReadyGuest(fence_id, fence_value) && system.IsPoweredOn() &&
-                       std::chrono::steady_clock::now() < deadline) {
+                       !limit.Expired(std::chrono::steady_clock::now(), activity())) {
                     s32 index = -1;
-                    // Retain bounded shutdown checks and the existing four-second deadline.
+                    // Retain bounded shutdown checks and the wait's time limit.
                     const auto timeout = kernel.HardwareTimer().GetTick() + 50'000'000;
                     const Result result =
                         Kernel::KSynchronizationObject::Wait(kernel, &index, &event, 1, timeout);
@@ -3018,7 +3034,7 @@ private:
                 // suspension counts, not only an unbroken one.
                 bool gpu_waited = false;
                 while (!wake->done && system.IsPoweredOn() &&
-                       std::chrono::steady_clock::now() < deadline) {
+                       !limit.Expired(std::chrono::steady_clock::now(), activity())) {
                     if (unless_gpu_waits) {
                         gpu_waited |= system.GPU().HasSuspendedChannels();
                         if (gpu_waited &&
@@ -3033,9 +3049,23 @@ private:
         if (unless_gpu_waits && !syncpoints.IsReadyGuest(fence_id, fence_value)) {
             return false;
         }
-        if (!syncpoints.IsReadyGuest(fence_id, fence_value) && m_wait_timeouts++ < 64) {
-            LOG_WARNING(Service, "nx2:vi2 present #{} fence ({}, {}) not reached in 4 s (now {})",
-                        m_presents, fence_id, fence_value, syncpoints.GetGuestSyncpointValue(fence_id));
+        const auto waited_s =
+            std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        const u64 built_since =
+            VideoCommon::g_nx2_render_progress.built.load(std::memory_order_relaxed) - built_before;
+        if (!syncpoints.IsReadyGuest(fence_id, fence_value)) {
+            if (m_wait_timeouts++ < 64) {
+                LOG_WARNING(Service,
+                            "nx2:vi2 present #{} fence ({}, {}) not reached in {:.0f} s (now {}), "
+                            "{} pipelines built meanwhile",
+                            m_presents, fence_id, fence_value, waited_s,
+                            syncpoints.GetGuestSyncpointValue(fence_id), built_since);
+            }
+        } else if (waited_s >= 4.0 && m_long_waits++ < 256) {
+            LOG_INFO(Service,
+                     "nx2:vi2 present #{} fence ({}, {}) reached after a long wait of {:.1f} s, {} "
+                     "pipelines built meanwhile",
+                     m_presents, fence_id, fence_value, waited_s, built_since);
         }
         if (m_presents <= 8 || (m_presents % 600) == 0) {
             LOG_INFO(Service, "nx2:vi2 present #{} fence ({}, {}) now {}, waited {} us",
