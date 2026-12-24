@@ -560,6 +560,94 @@ TEST_CASE("A split front sends the draw.end that follows an instanced vertex arr
     CHECK(recorder.draws.size() == before + 1);
 }
 
+TEST_CASE("A macro's instance loop draws every instance once, in one draw",
+          "[video_core][maxwell_fast_method][gpu_split_dependencies]") {
+    // NVN's instanced draw macros begin the first instance with instance id First and each later
+    // one with Subsequent. Drawing the first at its own draw.end, and again with the others at the
+    // end of the macro, blends it twice.
+    using Access = VideoCommon::GpuSplitTestAccess;
+    const auto fixture = std::make_unique<Fixture>(); // On the heap: fixture and split are large
+    Fixture& f = *fixture;
+    const bool use_split = GENERATE(false, true);
+    const bool indexed = GENERATE(false, true);
+    CAPTURE(use_split, indexed);
+    const auto split_owner = std::make_unique<VideoCommon::GpuSplit>();
+    VideoCommon::GpuSplit& split = *split_owner;
+    if (use_split) {
+        Access::Start(split, f.system);
+    }
+    SCOPE_EXIT { split.Stop(); };
+    InvalidationRecorder recorder;
+    Maxwell3D& engine = f.fast;
+    engine.BindRasterizer(&recorder);
+    engine.SetNativeTuringMacroMode(true);
+    const auto call = [&](u32 method, u32 argument, bool last = true) {
+        if (use_split) {
+            engine.FrontCallMethod(f.system, split, method, argument, last);
+        } else {
+            engine.CallMethod(f.system, method, argument, last);
+        }
+    };
+    // Uploads the writes as macro 0, one instruction each, and runs it.
+    using Writes = std::vector<std::pair<u32, u32>>;
+    const auto run = [&](const Writes& writes) {
+        call(MAXWELL3D_REG_INDEX(load_mme.instruction_ptr), 0);
+        for (size_t i = 0; i <= writes.size(); ++i) {
+            const auto instruction = i < writes.size()
+                                         ? FifoInstruction(writes[i].first, i + 1 == writes.size())
+                                         : Encode(Mme{});
+            for (const u32 word : instruction) {
+                call(MAXWELL3D_REG_INDEX(load_mme.instruction), word);
+            }
+        }
+        call(MAXWELL3D_REG_INDEX(load_mme.start_address_ptr), 0);
+        call(MAXWELL3D_REG_INDEX(load_mme.start_address), 0);
+        recorder.draws.clear();
+        for (size_t i = 0; i < writes.size(); ++i) {
+            call(i == 0 ? 0xe00 : 0xe01, writes[i].second, i + 1 == writes.size());
+        }
+        if (use_split) {
+            split.Drain(VideoCommon::DrainSite::Other);
+        }
+        return recorder.draws;
+    };
+    using Draws = std::vector<std::pair<bool, u32>>;
+    constexpr u32 triangles = 4;
+    constexpr u32 subsequent = (1U << 26) | triangles;
+    const u32 count = indexed ? MAXWELL3D_REG_INDEX(index_buffer.count)
+                              : MAXWELL3D_REG_INDEX(vertex_buffer.count);
+    constexpr u32 base_instance = MAXWELL3D_REG_INDEX(global_base_instance_index);
+    const auto instance = [&](u32 begin) {
+        return Writes{{DrawBegin, begin}, {count, 6}, {DrawEnd, 0}};
+    };
+    const auto join = [](std::initializer_list<Writes> parts) {
+        Writes all;
+        for (const Writes& part : parts) {
+            all.insert(all.end(), part.begin(), part.end());
+        }
+        return all;
+    };
+    const Writes first = instance(triangles);
+    const Writes next = instance(subsequent);
+
+    // The macro of an instanced draw: the base instance is set, and reset after the loop.
+    CHECK(run(join({{{base_instance, 5}}, first, next, next, next, {{base_instance, 0}}})) ==
+          Draws{{indexed, 4}});
+    CHECK(engine.draw_manager.draw_state.base_instance == 5);
+    // Nothing after the loop, and again with every register as the last call left it.
+    CHECK(run(join({first, next, next})) == Draws{{indexed, 3}});
+    CHECK(run(join({first, next, next})) == Draws{{indexed, 3}});
+    CHECK(engine.draw_manager.draw_state.base_instance == 0);
+    // One instance: drawn by its draw.end, whatever the macro writes next.
+    CHECK(run(first) == Draws{{indexed, 1}});
+    CHECK(run(join({{{base_instance, 7}}, first, {{base_instance, 0}}})) == Draws{{indexed, 1}});
+    CHECK(engine.draw_manager.draw_state.base_instance == 7);
+    // A draw per draw.begin(First), and a loop after one.
+    CHECK(run(join({first, first})) == Draws{{indexed, 1}, {indexed, 1}});
+    CHECK(run(join({first, first, next})) == Draws{{indexed, 1}, {indexed, 2}});
+    CHECK_FALSE(engine.draw_manager.HasDeferredDraw());
+}
+
 TEST_CASE("Maxwell3D constant buffer word runs match single CallMethod writes",
           "[video_core][maxwell_fast_method]") {
     Fixture f;

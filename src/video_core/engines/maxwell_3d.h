@@ -3126,6 +3126,16 @@ public:
         [[nodiscard]] bool HasDeferredDraw() const noexcept {
             return draw_state.draw_mode == DrawMode::Instance && draw_state.instance_count != 0;
         }
+        /// Whether a draw.begin with this value starts another instance of the loop.
+        [[nodiscard]] static constexpr bool IsSubsequentInstance(u32 draw_begin) noexcept {
+            return ((draw_begin >> 26) & 3) ==
+                   static_cast<u32>(Maxwell3D::Regs::Draw::InstanceId::Subsequent);
+        }
+        /// The next draw.end draws the first instance of what may be an instance loop.
+        [[nodiscard]] bool AtFirstInstance(const Maxwell3D& maxwell3d) const noexcept {
+            return draw_state.draw_mode == DrawMode::General &&
+                   maxwell3d.regs.draw.instance_id == Maxwell3D::Regs::Draw::InstanceId::First;
+        }
         /// Adds coalesced draw.begin(Subsequent) instances during an active instance loop.
         void AddDeferredInstances(Maxwell3D& maxwell3d, u32 count) noexcept {
             draw_state.instance_count += count;
@@ -3241,6 +3251,11 @@ public:
 
     /// Write multiple values to the register identified by method.
     void CallMultiMethod(Core::System& system, u32 method, const u32* base_start, u32 amount, u32 methods_pending) override;
+
+    /// A method write of the running macro. The draw.end of a first instance waits for the write
+    /// after it: if that begins the loop's next instance, the deferred draw (DrawDeferred) covers
+    /// the first one too, and drawing it here as well would blend it twice.
+    void CallMethodFromMacro(Core::System& system, u32 method, u32 argument);
 
     /// GpuSplit's back (fast_maxwell3d): CallMethod for each of up to 64 single writes to the
     /// constant buffer data registers, uploaded in one memory write within a device page.
@@ -3443,6 +3458,9 @@ private:
      */
     void CallMacroMethod(Core::System& system, u32 method, std::span<const u32> parameters);
 
+    /// Sends a draw.end that still waits once the macro's writes are over (CallMethodFromMacro).
+    void FlushMacroDrawEnd(Core::System& system);
+
     /// Whether state register writes that keep the register's value are dropped (CallMethod).
     bool SkipSameValueWrites() const {
         return skip_same_value_writes;
@@ -3508,6 +3526,8 @@ private:
 
     /// Macro method that is currently being executed / being fed parameters.
     u32 executing_macro = 0;
+    /// The running macro's draw.end waits for its next write (CallMethodFromMacro).
+    bool macro_draw_end_waits{};
 
     struct RecentWrite {
         u32 method;
