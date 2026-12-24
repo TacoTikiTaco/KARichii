@@ -6,6 +6,8 @@
 
 namespace FileSys::SystemArchive::SharedFontData {
 
-extern const std::array<unsigned char, 216028> FONT_STANDARD;
+// The direction-button, control-pad and stick signs are from Kenney's "Input Prompts" (CC0-1.0,
+// https://kenney.nl/assets/input-prompts), added by tools/nx2/font_add_controller_signs.py.
+extern const std::array<unsigned char, 224832> FONT_STANDARD;
 
 } // namespace FileSys::SystemArchive::SharedFontData
