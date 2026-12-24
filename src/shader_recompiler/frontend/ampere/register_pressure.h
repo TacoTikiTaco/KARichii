@@ -75,6 +75,7 @@ inline RegisterPressure PrepareRegisterPressure(const Instruction& input, u32 re
     case 0x923:
     case 0x820:
     case 0xa20:
+    case 0xc20: // FMUL with a uniform multiplier: Rd and Ra are registers
     case 0x421:
     case 0x832:
     case 0xa32:
@@ -117,6 +118,7 @@ inline RegisterPressure PrepareRegisterPressure(const Instruction& input, u32 re
         break;
     case 0xa24:
     case 0xc24: // IMAD with a uniform multiplier: Rd, Ra and the addend Rc are registers
+    case 0xe24: // IMAD with a uniform addend: Rd, Ra and the multiplier Rb (bit 64) are registers
     case 0xa23:
     case 0x623:
     case 0x423:
