@@ -38,7 +38,7 @@ struct Credentials {
 };
 
 #ifdef _WIN32
-wchar_t VaultEntry[] = L"Lichii/iiDB API Key";
+wchar_t VaultEntry[] = L"KARichii/iiDB API Key";
 
 bool DeleteVaultKey() {
     return CredDeleteW(VaultEntry, CRED_TYPE_GENERIC, 0) || GetLastError() == ERROR_NOT_FOUND;

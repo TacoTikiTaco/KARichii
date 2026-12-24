@@ -1,6 +1,6 @@
 # KARichii
 
-KARichii is an unofficial version of the [Lichii](https://github.com/zortos293/Lichii) emulator with fixes for Kirby Air Riders. It is made by Taco with AI agents and is not run or supported by the Lichii team. Please don't send them bug reports about it.
+KARichii is an unofficial version of the [Lichii](https://github.com/zortos293/Lichii) emulator with fixes for Kirby Air Riders. It is made by Taco with AI agents and is not run or supported by the Lichii team. Please don't send them bug reports about it; ask Taco.
 
 All fixes are offered to Lichii as pull requests. Once Lichii has them, you may not need KARichii any more.
 
@@ -47,17 +47,17 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 ## What else is different from Lichii
 
 - Its own name and its own folder for settings and saves (`karichii`), so both can be on one PC. Lichii's data is only ever copied.
-- It does not look for updates by itself. New versions are on this repository's releases page.
+- It does not look for updates by itself. New versions come from Taco.
 - The servers Lichii's author runs for Lichii are not used: no compatibility reports, no bug reports (a report is only saved on your PC), no Mod Store, and pictures for the game list are not fetched unless you switch that on.
-- The Windows package has no FlyHigh frame generation and no Discord status.
+- It is built without FlyHigh frame generation and without Discord status.
 
 ## Working on it
 
-- The branch is `karichii`: Lichii's `nx2` branch, the fixes, and the changes listed above. The fixes also have a branch each; those belong to the pull requests to Lichii and stay as they are.
+- The source is Lichii's `nx2` branch, the fixes, and the changes listed above. A fix of your own: send Taco the patch, one fix at a time, and what you tested. If it helps other games too, offer it to Lichii as well.
 - New Lichii versions come in as a merge: `git fetch https://github.com/zortos293/Lichii nx2`, then `git merge FETCH_HEAD`. A fix that Lichii has taken over usually merges without any work.
 - To keep those merges easy, leave Lichii's names in the source alone. `src/lichii/util/brand_translator.h` changes the name in the texts the program shows. A text that means Lichii itself must not go through `tr()`.
-- Say what you tested in the game, and keep that apart from what only builds. Never add anything that comes from a game: no dumps, shaders, shader caches, saves, keys or firmware.
+- Say what you tested in the game, and keep that apart from what only builds. Never add or pass on anything that comes from a game: no dumps, shaders, shader caches, saves, keys or firmware.
 
 ## Licence
 
-GPL-3.0-or-later, like Lichii. The source of every version is in this repository.
+GPL-3.0-or-later, like Lichii. The source of every version is the ZIP that comes with it. You may pass both on, together.

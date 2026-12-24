@@ -223,7 +223,7 @@ void AutomaticReportsQuestion::paintEvent(QPaintEvent*) {
     painter.setFont(Spotlight::DisplayFont(18));
     painter.setPen(Color::Text());
     painter.drawText(QRect{24 + side + 10, 18, 200, side}, Qt::AlignVCenter | Qt::AlignLeft,
-                     QStringLiteral("Lichii"));
+                     QStringLiteral("KARichii"));
 }
 
 AutomaticReportView::AutomaticReportView(const nlohmann::json& report, const QString& title,
@@ -291,7 +291,7 @@ AutomaticReportView::AutomaticReportView(const nlohmann::json& report, const QSt
             Joined({title.isEmpty() ? Text(game, "program_id") : title, Text(game, "version")},
                    QStringLiteral(" ")));
     }
-    add(QStringLiteral("Lichii"),
+    add(QStringLiteral("KARichii"),
         tr("%1, changed settings: %2", "%1 is a build, %2 a number")
             .arg(Text(part("build"), "tag"))
             .arg(part("settings").size()));
