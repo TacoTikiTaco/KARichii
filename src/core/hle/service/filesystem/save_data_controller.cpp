@@ -31,6 +31,20 @@ FileSys::SaveDataSize GetDefaultSaveDataSize(Core::System& system, u64 program_i
     return {SufficientSaveDataSize, SufficientSaveDataSize};
 }
 
+FileSys::SaveDataSize GetDefaultCacheStorageSize(Core::System& system, u64 program_id) {
+    const FileSys::PatchManager pm{program_id, system.GetFileSystemController(),
+                                   system.GetContentProvider()};
+    const auto metadata = pm.GetControlMetadata();
+    const auto& nacp = metadata.first;
+
+    // Without a size in the metadata an application creates its cache storage itself.
+    if (nacp != nullptr && nacp->GetCacheStorageSize() != 0) {
+        return {nacp->GetCacheStorageSize(), nacp->GetCacheStorageJournalSize()};
+    }
+
+    return {SufficientSaveDataSize, SufficientSaveDataSize};
+}
+
 } // namespace
 
 SaveDataController::SaveDataController(Core::System& system_,
@@ -92,6 +106,10 @@ FileSys::SaveDataSize SaveDataController::ReadSaveDataSize(FileSys::SaveDataType
 void SaveDataController::WriteSaveDataSize(FileSys::SaveDataType type, u64 title_id, u128 user_id,
                                            FileSys::SaveDataSize new_value) {
     factory->WriteSaveDataSize(type, title_id, user_id, new_value);
+}
+
+FileSys::SaveDataSize SaveDataController::GetCacheStorageSize(u64 program_id) const {
+    return GetDefaultCacheStorageSize(system, program_id);
 }
 
 void SaveDataController::SetAutoCreate(bool state) {
