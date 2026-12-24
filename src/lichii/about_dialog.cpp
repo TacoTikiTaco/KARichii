@@ -204,8 +204,7 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     about->setText(QStringLiteral(
         "KARichii is an unofficial fork of Lichii, the experimental open-source emulator for the "
         "Nintendo Switch 2, with fixes for Kirby Air Riders that are on their way to Lichii. It is "
-        "not made or supported by the Lichii project. Its source code is the ZIP that came with "
-        "it.\n\nThis software should not be used to play "
+        "not made or supported by the Lichii project.\n\nThis software should not be used to play "
         "games you have not legally obtained."));
     layout->addWidget(about);
 
@@ -227,8 +226,10 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
         QStringView icon;
     };
     const Link link_targets[] = {
+        {tr("Source Code"),
+         QStringLiteral("https://github.com/TacoTikiTaco/Lichii/tree/karichii"), u"github-logo"},
         {QStringLiteral("Lichii, which KARichii is built on"),
-         QStringLiteral("https://github.com/zortos293/Lichii"), u"github-logo"},
+         QStringLiteral("https://github.com/zortos293/Lichii"), u"link"},
         {tr("Credits and License"),
          QStringLiteral("https://github.com/zortos293/Lichii#credits-and-license"), u"info"},
     };

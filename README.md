@@ -7,20 +7,21 @@
 
 # KARichii
 
-**KARichii is an unofficial version of [Lichii](https://github.com/zortos293/Lichii), the open-source Nintendo Switch and Switch 2 emulator, for people who mod Kirby Air Riders.** It is Lichii's newest version plus fixes for that game which are on their way into Lichii as pull requests.
+**KARichii is an unofficial fork of [Lichii](https://github.com/zortos293/Lichii), the open-source Nintendo Switch and Switch 2 emulator, for people who mod Kirby Air Riders.** It is Lichii's newest version plus fixes for that game which are on their way into Lichii as pull requests.
 
 - **What is different:** [docs/KARichii.md](docs/KARichii.md) lists the fixes, what does not work yet and what was tested.
 - **It is not made or supported by the Lichii project.** If something breaks, ask Taco, not Lichii, unless it also happens in Lichii's own newest build. Lichii's Mod Store and compatibility site are open to other builds and work here, under KARichii's name. Bug reports are only saved on your PC, never sent to Lichii.
 - **It sits next to a normal Lichii.** Settings, saves and shader caches are in `%APPDATA%\karichii` (on Linux and macOS in `karichii` folders). On the first start it offers to copy what you have in Lichii; your Lichii stays as it is. A folder named `user` next to the program is used instead, as in Lichii.
 - **No games, keys or firmware.** You need your own console and your own copy of the game.
 - **Some names still say Lichii:** the program file is `lichii.exe`, and so are the folders in the source. That keeps Lichii's updates easy to merge.
-- **Building:** as Lichii, see [docs/Build.md](docs/Build.md).
+- **There is no ready-made download yet.** To build it, follow Lichii's [docs/Build.md](docs/Build.md) with the source of the [`karichii` branch](https://github.com/TacoTikiTaco/Lichii/tree/karichii).
+- **Sending a fix:** open a pull request against the `karichii` branch. One fix per pull request, with what was wrong, what you changed and what you tested in the game. Nothing taken from a game: no dumps, extracted shaders, shader caches or save files. A fix that helps other games too should also go to Lichii, following its [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Credits:** nearly all of this is the work of Lichii's authors and of the projects it is built on (Eglantine, Eden, yuzu, Sudachi). The licence is theirs too: GPL-3.0-or-later. KARichii is not affiliated with Nintendo, HAL Laboratory or Sora.
 
 ---
 
-*Everything below is Lichii's own README. "This repository" and "releases page" mean Lichii's there; KARichii is not on them.*
+*Everything below is Lichii's own README. "This repository" and "releases page" mean Lichii's there; KARichii is not on that page.*
 
 <h2 align="center">⚠️ Lichii has no official website ⚠️</h2>
 

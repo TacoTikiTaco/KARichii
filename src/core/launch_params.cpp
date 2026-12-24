@@ -280,7 +280,7 @@ std::string HelpText(std::string_view argv0) {
 }
 
 std::string VersionText() {
-    return fmt::format("Lichii {}-{}", Common::g_scm_branch, Common::g_scm_desc);
+    return fmt::format("KARichii {}-{}", Common::g_scm_branch, Common::g_scm_desc);
 }
 } // namespace
 

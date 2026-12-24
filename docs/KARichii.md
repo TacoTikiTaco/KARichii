@@ -47,18 +47,19 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 ## What else is different from Lichii
 
 - Its own name and its own folder for settings and saves (`karichii`), so both can be on one PC. Lichii's data is only ever copied.
-- It does not look for updates by itself. New versions come from Taco.
+- It does not look for updates by itself. New versions appear on the [`karichii` branch](https://github.com/TacoTikiTaco/Lichii/tree/karichii).
 - Lichii's Mod Store and its compatibility site are open to other builds. Both work, and a report says it comes from KARichii.
 - Bug reports are not sent to Lichii; a report is only saved on your PC. Pictures for the game list are not fetched unless you switch that on.
 - It is built without FlyHigh frame generation and without Discord status.
 
 ## Working on it
 
-- The source is Lichii's `nx2` branch, the fixes, and the changes listed above. A fix of your own: send Taco the patch, one fix at a time, and what you tested. If it helps other games too, offer it to Lichii as well.
+- The branch is `karichii`: Lichii's `nx2` branch, the fixes, and the changes listed above. The fixes also have a branch each (`up/...`); those belong to the pull requests to Lichii and stay as they are.
+- A fix of your own: open a pull request against `karichii`, one fix at a time. If it helps other games too, offer it to Lichii as well.
 - New Lichii versions come in as a merge: `git fetch https://github.com/zortos293/Lichii nx2`, then `git merge FETCH_HEAD`. A fix that Lichii has taken over usually merges without any work.
 - To keep those merges easy, leave Lichii's names in the source alone. `src/lichii/util/brand_translator.h` changes the name in the texts the program shows. A text that means Lichii itself must not go through `tr()`.
 - Say what you tested in the game, and keep that apart from what only builds. Never add or pass on anything that comes from a game: no dumps, shaders, shader caches, saves, keys or firmware.
 
 ## Licence
 
-GPL-3.0-or-later, like Lichii. The source of every version is the ZIP that comes with it. You may pass both on, together.
+GPL-3.0-or-later, like Lichii. The source is the `karichii` branch. If you pass on a program you built, pass on its source too.

@@ -384,7 +384,8 @@ std::string CrashRecord(std::string_view log) {
     size_t crash_lines = 0;
     for (std::string_view rest = log; !rest.empty();) {
         const std::string_view line = NextLine(rest);
-        if (version.empty() && line.find("Lichii Version:") != std::string_view::npos) {
+        // "ichii": KARichii's own logs, and those copied over from Lichii.
+        if (version.empty() && line.find("ichii Version:") != std::string_view::npos) {
             version = line;
         } else if (line.find("Booting game:") != std::string_view::npos) {
             boot = line;

@@ -208,7 +208,7 @@ TEST_CASE("A trimmed log keeps the first errors of the cut part", "[core][nx2_re
 
 TEST_CASE("Only a log that ends in a crash gives a crash record", "[core][nx2_report]") {
     const std::string start =
-        "[ 0.0] Frontend <Info> a.cpp:1:F: Lichii Version: build-1\n"
+        "[ 0.0] Frontend <Info> a.cpp:1:F: KARichii Version: build-1\n"
         "[ 1.0] Frontend <Info> a.cpp:2:F: Booting game: 0400486024DEC000 | x | 1\n";
     REQUIRE(CrashRecord(start + "[ 2.0] Render <Error> b.cpp:1:G: bad\n").empty());
     REQUIRE(CrashRecord("").empty());
