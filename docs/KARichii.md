@@ -60,6 +60,12 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 - To keep those merges easy, leave Lichii's names in the source alone. `src/lichii/util/brand_translator.h` changes the name in the texts the program shows. A text that means Lichii itself must not go through `tr()`.
 - Say what you tested in the game, and keep that apart from what only builds. Never add or pass on anything that comes from a game: no dumps, shaders, shader caches, saves, keys or firmware.
 
+## Credits
+
+- Icon: Taco.
+- Button signs: Kenney, "Input Prompts" 1.5a, https://kenney.nl/assets/input-prompts, Creative Commons Zero (CC0 1.0).
+- Everything KARichii is built on: see the [README](../README.md).
+
 ## Licence
 
 GPL-3.0-or-later, like Lichii. The source is the `karichii` branch. If you pass on a program you built, pass on its source too.
