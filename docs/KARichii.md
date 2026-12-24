@@ -2,7 +2,7 @@
 
 KARichii is an unofficial version of the [Lichii](https://github.com/zortos293/Lichii) emulator with fixes for Kirby Air Riders. It is made by Taco with AI agents and is not run or supported by the Lichii team. Please don't send them bug reports about it; ask Taco.
 
-All fixes are offered to Lichii as pull requests. Once Lichii has them, you may not need KARichii any more.
+The fixes are being offered to Lichii as pull requests, a few at a time. Once Lichii has them, you may not need KARichii any more.
 
 You need your own console, game, keys and firmware. None of them come with KARichii, and we can't help you get them.
 
@@ -37,8 +37,8 @@ Kirby Air Riders 1.3.3 on Windows 11 with one graphics card, an NVIDIA RTX 5070 
 | Mode | Frames a second |
 |---|---|
 | Air Ride race | 58 to 59 |
-| City Trial | 52 to 56 |
-| Stadiums | 54 to 58 |
+| City Trial | 51 to 56 |
+| Stadiums | 54 to 59 |
 
 Also played: Top Ride, Road Trip and the menus. The menu cards were checked with graphics memory limited to 8 GB as well.
 
@@ -64,7 +64,7 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 
 - Icon: Taco.
 - Button signs: Kenney, "Input Prompts" 1.5a, https://kenney.nl/assets/input-prompts, Creative Commons Zero (CC0 1.0).
-- Everything KARichii is built on: see the [README](../README.md).
+- Everything KARichii is built on: see the [README](https://github.com/TacoTikiTaco/Lichii/blob/karichii/README.md).
 
 ## Licence
 

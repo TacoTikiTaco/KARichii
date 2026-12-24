@@ -14,7 +14,7 @@
 - **It sits next to a normal Lichii.** Settings, saves and shader caches are in `%APPDATA%\karichii` (on Linux and macOS in `karichii` folders). On the first start it offers to copy what you have in Lichii; your Lichii stays as it is. A folder named `user` next to the program is used instead, as in Lichii.
 - **No games, keys or firmware.** You need your own console and your own copy of the game.
 - **Some names still say Lichii:** the program file is `lichii.exe`, and so are the folders in the source. That keeps Lichii's updates easy to merge.
-- **There is no ready-made download yet.** To build it, follow Lichii's [docs/Build.md](docs/Build.md) with the source of the [`karichii` branch](https://github.com/TacoTikiTaco/Lichii/tree/karichii).
+- **Downloads:** ready-made versions for Windows, when there are any, are on [KARichii's releases page](https://github.com/TacoTikiTaco/Lichii/releases). To build it yourself, follow Lichii's [docs/Build.md](docs/Build.md) with the source of the [`karichii` branch](https://github.com/TacoTikiTaco/Lichii/tree/karichii).
 - **Sending a fix:** open a pull request against the `karichii` branch. One fix per pull request, with what was wrong, what you changed and what you tested in the game. Nothing taken from a game: no dumps, extracted shaders, shader caches or save files. A fix that helps other games too should also go to Lichii, following its [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Credits:** nearly all of this is the work of Lichii's authors and of the projects it is built on (Eglantine, Eden, yuzu, Sudachi). The licence is theirs too: GPL-3.0-or-later. KARichii's icon is by Taco. KARichii is not affiliated with Nintendo, HAL Laboratory or Sora.
