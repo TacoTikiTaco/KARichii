@@ -326,6 +326,32 @@ TEST_CASE("Logged Ocarina uniform IMAD preserves high destinations across unifor
     }
 }
 
+TEST_CASE("Logged Kirby uniform IMAD and FMUL preserve high destinations across uniform mirrors",
+          "[video_core][ampere][logged_numeric][kirby]") {
+    // Kirby Air Riders geometry shaders: IMAD R231 = RZ * RZ - UR9 and FMUL R222 = R90 * UR10
+    // were rejected with "native register shadowing mode", so the draws were skipped.
+    constexpr std::array instructions{
+        Instruction{{0xffe77e24, 0x80000009, 0x0f8e02ff, 0x000fe200}},
+        Instruction{{0x5ade7c20, 0x0000000a, 0x0841c000, 0x000fe200}},
+    };
+    const Instruction uniform_marker{{0x0000fc02, 0, 0, 0}};
+    for (const auto& instruction : instructions) {
+        const auto pressure = Shader::Ampere::PrepareRegisterPressure(instruction, 216);
+        REQUIRE(pressure.valid);
+        CHECK(pressure.instruction.Bits(16, 8) == 212 + instruction.Bits(16, 8) % 4);
+        CHECK(pressure.instruction.Bits(24, 8) == instruction.Bits(24, 8));
+        CHECK(pressure.instruction.words[1] == instruction.words[1]);
+        CHECK(pressure.instruction.words[2] == instruction.words[2]);
+        REQUIRE(pressure.prefix.size() == 8);
+        REQUIRE(pressure.suffix.size() == 8);
+        const auto lowered = LowerToMaxwell(std::array{uniform_marker, instruction, Exit});
+        INFO(lowered.error);
+        REQUIRE(lowered);
+        CHECK(std::equal(pressure.prefix.begin(), pressure.prefix.end(),
+                         lowered.instructions.begin()));
+    }
+}
+
 TEST_CASE("Logged Ocarina uniform SHF preserves high registers across uniform mirrors",
           "[video_core][ampere][logged_numeric][ocarina]") {
     using Shader::Ampere::NativeRegisterCopy;
