@@ -35,14 +35,15 @@ u32 Be32(const std::vector<u8>& data, size_t offset) {
     return (u32{Be16(data, offset)} << 16) | Be16(data, offset + 2);
 }
 
-// The standard font as the service decrypts it when there is no firmware font.
-std::vector<u8> SynthesizedStandardFont() {
-    const auto archive = FileSys::SystemArchive::SynthesizeSystemArchive(
-        static_cast<u64>(Service::NS::FontArchives::Standard));
+// A shared font (an index of SHARED_FONTS) as the service decrypts it when there is no firmware.
+std::vector<u8> SynthesizedFont(size_t index) {
+    const auto& [archive_id, file_name] = Service::NS::SHARED_FONTS[index];
+    const auto archive =
+        FileSys::SystemArchive::SynthesizeSystemArchive(static_cast<u64>(archive_id));
     REQUIRE(archive != nullptr);
     const auto romfs = FileSys::ExtractRomFS(archive);
     REQUIRE(romfs != nullptr);
-    const auto file = romfs->GetFile(Service::NS::SHARED_FONTS[0].second);
+    const auto file = romfs->GetFile(file_name);
     REQUIRE(file != nullptr);
     std::vector<u32> words(file->GetSize() / sizeof(u32));
     file->ReadBytes<u32>(words.data(), file->GetSize());
@@ -120,23 +121,41 @@ int ContourCount(const std::vector<u8>& font, u16 glyph) {
 
 } // Anonymous namespace
 
-TEST_CASE("Synthesized standard font draws the controller button icons", "[font]") {
+TEST_CASE("Synthesized standard and extension fonts draw the controller signs", "[font]") {
     // Switch 2 titles look these up in the standard font. Mario Tennis Fever draws U+E0AD (the
-    // top face button) before "Details"; without a glyph it shows "?".
-    constexpr std::array<u16, 29> button_icons{
+    // top face button) before "Details"; without a glyph it shows "?". Kirby Air Riders names
+    // every sign below in its tables for the controllers, and draws an empty box without them.
+    constexpr std::array<u16, 66> controller_signs{
+        // Buttons, outlined and filled
         0xE0A0, 0xE0A1, 0xE0A2, 0xE0A3, 0xE0A4, 0xE0A5, 0xE0A6, 0xE0A7, 0xE0A8, 0xE0A9,
         0xE0AA, 0xE0AB, 0xE0AC, 0xE0AD, 0xE0AE, 0xE0B3, 0xE0B4, 0xE0E0, 0xE0E1, 0xE0E2,
         0xE0E3, 0xE0E4, 0xE0E5, 0xE0E6, 0xE0E7, 0xE0E8, 0xE0E9, 0xE0EF, 0xE0F0,
+        // Direction buttons
+        0xE0AF, 0xE0B0, 0xE0B1, 0xE0B2, 0xE0CB, 0xE0CE, 0xE0EA, 0xE0EB, 0xE0EC, 0xE0ED, 0xE0EE,
+        // +Control Pad
+        0xE0D0, 0xE0D1, 0xE0D2, 0xE0D3, 0xE0D4, 0xE0D5, 0xE0D6, 0xE110, 0xE111, 0xE112, 0xE113,
+        0xE114, 0xE115, 0xE116,
+        // Sticks
+        0xE0C0, 0xE0C1, 0xE0C2, 0xE0C3, 0xE0C4, 0xE0C5, 0xE100, 0xE101, 0xE102, 0xE103, 0xE104,
+        0xE105,
     };
-    const std::vector<u8> font = SynthesizedStandardFont();
-    REQUIRE(Be32(font, 0) == 0x00010000);
-    for (const u16 code_point : button_icons) {
-        INFO("U+" << std::hex << code_point);
-        const auto glyph = GlyphIndex(font, code_point);
-        REQUIRE(glyph.has_value());
-        CHECK(ContourCount(font, *glyph) > 0);
+    for (size_t index = 0; index < Service::NS::SHARED_FONTS.size(); ++index) {
+        const auto archive = Service::NS::SHARED_FONTS[index].first;
+        if (archive != Service::NS::FontArchives::Standard &&
+            archive != Service::NS::FontArchives::Extension) {
+            continue;
+        }
+        INFO("shared font " << index);
+        const std::vector<u8> font = SynthesizedFont(index);
+        REQUIRE(Be32(font, 0) == 0x00010000);
+        for (const u16 code_point : controller_signs) {
+            INFO("U+" << std::hex << code_point);
+            const auto glyph = GlyphIndex(font, code_point);
+            REQUIRE(glyph.has_value());
+            CHECK(ContourCount(font, *glyph) > 0);
+        }
+        CHECK_FALSE(GlyphIndex(font, 0xE0B5).has_value());
     }
-    CHECK_FALSE(GlyphIndex(font, 0xE0AF).has_value());
 }
 
 TEST_CASE("Games can draw every language with the shared fonts when there is no firmware",
