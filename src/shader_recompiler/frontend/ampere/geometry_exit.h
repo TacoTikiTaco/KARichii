@@ -110,7 +110,9 @@ GeometryExitEnvelope AnalyzeGeometryExit(const Code& code) {
             return fail(index, "native branch leaves exit envelope body");
     }
 
-    u32 live_registers = 0b1011, live_predicates = 0b1;
+    // The setup writes R0, R1, R3 and P0. The lowering keeps R3, the handler's offset; the others
+    // depend on the program's address and must be dead before the body reads them.
+    u32 live_registers = 0b0011, live_predicates = 0b1;
     for (size_t index = Setup; live_registers || live_predicates; ++index) {
         const u32 opcode = bits(index, 0, 12), family = opcode & 0x1ff;
         const u32 form = (opcode >> 9) & 7, guard = bits(index, 12, 4);
