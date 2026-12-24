@@ -189,6 +189,17 @@ private:
     }
 };
 
+/// What Nx2FrameWaitLimit looks at.
+inline Nx2FrameWaitLimit::Activity Nx2GpuActivity(Core::System& system) {
+    const auto& progress = VideoCommon::g_nx2_render_progress;
+    return {
+        .building = progress.building.load(std::memory_order_relaxed) != 0,
+        .suspended = system.GPU().HasSuspendedChannels(),
+        .built = progress.built.load(std::memory_order_relaxed),
+        .chunks = progress.chunks.load(std::memory_order_relaxed),
+    };
+}
+
 // Placeholder for the Switch 2 syncpoint server (nn::syncpt), handed out by gsv 202. TIPC 1
 // returns a u32 the SDK requires to be < 0x400 and then passes min(value, 63) to TIPC 21.
 // Everything else is auto-stubbed through the nx2: prefix.
@@ -266,6 +277,8 @@ private:
     // Map nodes are stable, so a registered action can hold a reference to its request.
     struct SlotRequest {
         u32 syncpoint{};
+        u32 value{};
+        std::chrono::steady_clock::time_point first_asked{};
         std::atomic<bool> pending{};
         Tegra::Host1x::SyncpointManager::ActionHandle handle{};
     };
@@ -302,9 +315,18 @@ private:
         // movie player got slot 0 after NVN's fence waits had left it signalled, took that as a
         // decoded frame and aborted when the decoder had none.
         event->Clear(system.Kernel());
-        request.syncpoint = syncpoint;
-        request.pending = true;
         auto& manager = system.Host1x().GetSyncpointManager();
+        request.syncpoint = syncpoint;
+        request.value = static_cast<u32>(value);
+        // The SDK asks for the same value again every 100 ms while it waits.
+        std::erase_if(m_first_asked, [&manager](const auto& asked) {
+            return manager.IsReadyGuest(asked.first.first, asked.first.second);
+        });
+        request.first_asked = m_first_asked
+                                  .try_emplace({syncpoint, request.value},
+                                               std::chrono::steady_clock::now())
+                                  .first->second;
+        request.pending = true;
         // The action runs on the thread that reaches the value, or inline if it is already
         // reached.
         request.handle = manager.RegisterGuestAction(
@@ -324,6 +346,7 @@ private:
         const u32 slot = ctx.CommandBuffer()[2];
         LOG_DEBUG(Service, "nx2:syncpt TIPC 202 slot={:#x}", slot);
         if (auto it = m_requests.find(slot); it != m_requests.end()) {
+            FinishLongWait(it->second, *m_events[slot]);
             Cancel(it->second);
         }
         // nn::syncpt::sdk's cancel always waits on the slot's event after this reply, so a cancel
@@ -338,6 +361,38 @@ private:
         }
         event->Signal(system.Kernel());
         TipcReplyWords(ctx, {});
+    }
+
+    /// Kirby Air Riders waits at most 3 s for its frame, then writes over data the GPU has not read
+    /// yet. While the GPU side still moves, a cancel close to that limit waits for the fence
+    /// instead: the client checks the counter again after the reply and finds it reached.
+    void FinishLongWait(const SlotRequest& request, Kernel::KEvent& event) {
+        const auto start = std::chrono::steady_clock::now();
+        if (!request.pending || !Nx2HoldsCancel(system.GetApplicationProcessProgramID(),
+                                                start - request.first_asked)) {
+            return;
+        }
+        auto& kernel = system.Kernel();
+        Nx2FrameWaitLimit limit{true, start, Nx2GpuActivity(system)};
+        Kernel::KSynchronizationObject* object = &event.GetReadableEvent();
+        while (request.pending && system.IsPoweredOn() &&
+               !limit.Expired(std::chrono::steady_clock::now(), Nx2GpuActivity(system))) {
+            s32 index = -1;
+            const auto timeout = kernel.HardwareTimer().GetTick() + 50'000'000;
+            const Result result =
+                Kernel::KSynchronizationObject::Wait(kernel, &index, &object, 1, timeout);
+            if (result == ResultSuccess || result == Kernel::ResultTerminationRequested) {
+                break;
+            }
+        }
+        if (m_long_waits++ < 256) {
+            const auto now = std::chrono::steady_clock::now();
+            LOG_INFO(Service, "nx2:syncpt fence ({}, {}) {} after {:.1f} s, {:.1f} s of it held here",
+                     request.syncpoint, request.value,
+                     request.pending ? "not reached" : "reached",
+                     std::chrono::duration<double>(now - request.first_asked).count(),
+                     std::chrono::duration<double>(now - start).count());
+        }
     }
 
     /// Returns true if the request was still pending.
@@ -357,6 +412,9 @@ private:
     KernelHelpers::ServiceContext m_context;
     std::map<u32, Kernel::KEvent*> m_events;
     std::map<u32, SlotRequest> m_requests;
+    /// When a (syncpoint, value) that is not reached yet was first asked for.
+    std::map<std::pair<u32, u32>, std::chrono::steady_clock::time_point> m_first_asked;
+    u32 m_long_waits{};
     std::shared_ptr<SharedState> m_shared = std::make_shared<SharedState>();
 };
 
@@ -2976,15 +3034,7 @@ private:
         // Long enough to cover shader/pipeline compile stalls: a game that gets more than a few
         // command buffers ahead misses the equal-value gates its other channels acquire. Where
         // that isn't long enough: Nx2PatientPresent.
-        const auto activity = [this] {
-            const auto& progress = VideoCommon::g_nx2_render_progress;
-            return Nx2FrameWaitLimit::Activity{
-                .building = progress.building.load(std::memory_order_relaxed) != 0,
-                .suspended = system.GPU().HasSuspendedChannels(),
-                .built = progress.built.load(std::memory_order_relaxed),
-                .chunks = progress.chunks.load(std::memory_order_relaxed),
-            };
-        };
+        const auto activity = [this] { return Nx2GpuActivity(system); };
         const u64 built_before =
             VideoCommon::g_nx2_render_progress.built.load(std::memory_order_relaxed);
         Nx2FrameWaitLimit limit{m_patient_waits, start, activity()};

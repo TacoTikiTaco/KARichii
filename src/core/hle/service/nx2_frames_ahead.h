@@ -78,6 +78,13 @@ inline constexpr u64 HogwartsLegacy = 0x04009570209F8000ULL;
     return program_id == Nx2FramesAheadTitles::KirbyAirRiders;
 }
 
+/// Whether nx2:syncpt holds the cancel of a fence wait until the fence is reached. Kirby Air Riders
+/// also waits for its frame by itself: the SDK cancels and asks again every 100 ms, and after 3 s
+/// the game goes on without looking at the result. `waited` is the time since the first request.
+[[nodiscard]] constexpr bool Nx2HoldsCancel(u64 program_id, std::chrono::nanoseconds waited) {
+    return Nx2PatientPresent(program_id) && waited >= std::chrono::seconds{2};
+}
+
 /// When a present stops waiting for a frame's fence: after 4 s, or, for a patient one, after 4 s
 /// in which the GPU side did not move, and after a minute in any case.
 class Nx2FrameWaitLimit {

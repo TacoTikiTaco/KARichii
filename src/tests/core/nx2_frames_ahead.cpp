@@ -65,6 +65,19 @@ TEST_CASE("NX2 only Kirby Air Riders waits for its frame past 4 s", "[core][nx2_
     }
 }
 
+TEST_CASE("NX2 only a long fence wait of Kirby Air Riders holds its cancel",
+          "[core][nx2_frames_ahead]") {
+    using namespace std::chrono_literals;
+    using Service::Nx2HoldsCancel;
+    // The game's own limit is 3 s, asked in steps of 100 ms.
+    REQUIRE_FALSE(Nx2HoldsCancel(Titles::KirbyAirRiders, 100ms));
+    REQUIRE_FALSE(Nx2HoldsCancel(Titles::KirbyAirRiders, 1999ms));
+    REQUIRE(Nx2HoldsCancel(Titles::KirbyAirRiders, 2s));
+    REQUIRE(Nx2HoldsCancel(Titles::KirbyAirRiders, 2900ms));
+    REQUIRE_FALSE(Nx2HoldsCancel(Titles::MarioKartWorld, 10s));
+    REQUIRE_FALSE(Nx2HoldsCancel(OtherTitle, 10s));
+}
+
 namespace {
 using Limit = Service::Nx2FrameWaitLimit;
 using Activity = Limit::Activity;
