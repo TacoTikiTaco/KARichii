@@ -27,6 +27,11 @@ public:
         if (source_text == nullptr || std::strstr(source_text, "Lichii") == nullptr) {
             return {};
         }
+        // The release notes are Lichii's own, so their title keeps its name.
+        if (std::strstr(source_text, " new in Lichii") != nullptr ||
+            std::strstr(source_text, " New in Lichii") != nullptr) {
+            return {};
+        }
         QString text;
         if (language != nullptr) {
             text = language->translate(context, source_text, disambiguation, n);
