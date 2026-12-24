@@ -56,6 +56,10 @@ public:
     Result OpenApplicationArea(u64 device_handle, u32 access_id);
     Result GetApplicationArea(u64 device_handle, std::span<u8> data);
     Result SetApplicationArea(u64 device_handle, std::span<const u8> data);
+    Result GetExtendedApplicationAreaInfo(u64 device_handle,
+                                          NFP::ExtendedApplicationAreaInfo& info);
+    Result GetExtendedApplicationArea(u64 device_handle, std::span<u8> data, u32& out_size);
+    Result SetExtendedApplicationArea(u64 device_handle, std::span<const u8> data);
     Result Flush(u64 device_handle);
     Result Restore(u64 device_handle);
     Result CreateApplicationArea(u64 device_handle, u32 access_id, std::span<const u8> data);

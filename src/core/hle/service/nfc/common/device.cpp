@@ -156,6 +156,7 @@ bool NfcDevice::LoadAmiiboData() {
         return false;
     }
 
+    extended_application_area = {};
     memcpy(&tag_data, data.data(), sizeof(NFP::EncryptedNTAG215File));
     is_plain_amiibo = NFP::AmiiboCrypto::IsAmiiboValid(tag_data);
     is_write_protected = false;
@@ -1038,6 +1039,60 @@ Result NfcDevice::SetApplicationArea(std::span<const u8> data) {
     is_data_moddified = true;
 
     return ResultSuccess;
+}
+
+Result NfcDevice::CheckExtendedApplicationArea() const {
+    if (device_state != DeviceState::TagMounted) {
+        LOG_ERROR(Service_NFP, "Wrong device state {}", device_state);
+        if (device_state == DeviceState::TagRemoved) {
+            return ResultTagRemoved;
+        }
+        return ResultWrongDeviceState;
+    }
+
+    if (mount_target == NFP::MountTarget::None || mount_target == NFP::MountTarget::Rom) {
+        LOG_ERROR(Service_NFP, "Amiibo is read only");
+        return ResultWrongDeviceState;
+    }
+
+    return ResultSuccess;
+}
+
+Result NfcDevice::GetExtendedApplicationAreaInfo(NFP::ExtendedApplicationAreaInfo& info) const {
+    R_TRY(CheckExtendedApplicationArea());
+
+    info = {};
+    info.extended_application_area_size = static_cast<u32>(extended_application_area.size());
+
+    R_SUCCEED();
+}
+
+Result NfcDevice::GetExtendedApplicationArea(std::span<u8> data, u32& out_size) const {
+    R_TRY(CheckExtendedApplicationArea());
+
+    const auto size = (std::min)(data.size(), extended_application_area.size());
+    std::memcpy(data.data(), extended_application_area.data(), size);
+    out_size = static_cast<u32>(size);
+
+    R_SUCCEED();
+}
+
+Result NfcDevice::SetExtendedApplicationArea(std::span<const u8> data) {
+    R_TRY(CheckExtendedApplicationArea());
+
+    if (data.size() > extended_application_area.size()) {
+        LOG_ERROR(Service_NFP, "Wrong data size {}", data.size());
+        R_THROW(ResultWrongApplicationAreaSize);
+    }
+
+    if (std::ranges::any_of(data, [](u8 value) { return value != 0; })) {
+        LOG_WARNING(Service_NFP, "The extended application area isn't saved to the amiibo file");
+    }
+
+    extended_application_area = {};
+    std::memcpy(extended_application_area.data(), data.data(), data.size());
+
+    R_SUCCEED();
 }
 
 Result NfcDevice::CreateApplicationArea(u32 access_id, std::span<const u8> data) {

@@ -353,6 +353,50 @@ Result DeviceManager::SetApplicationArea(u64 device_handle, std::span<const u8> 
     return result;
 }
 
+Result DeviceManager::GetExtendedApplicationAreaInfo(u64 device_handle,
+                                                     NFP::ExtendedApplicationAreaInfo& info) {
+    std::scoped_lock lock{mutex};
+
+    std::shared_ptr<NfcDevice> device = nullptr;
+    auto result = GetDeviceHandle(device_handle, device);
+
+    if (result.IsSuccess()) {
+        result = device->GetExtendedApplicationAreaInfo(info);
+        result = VerifyDeviceResult(device, result);
+    }
+
+    return result;
+}
+
+Result DeviceManager::GetExtendedApplicationArea(u64 device_handle, std::span<u8> data,
+                                                 u32& out_size) {
+    std::scoped_lock lock{mutex};
+
+    std::shared_ptr<NfcDevice> device = nullptr;
+    auto result = GetDeviceHandle(device_handle, device);
+
+    if (result.IsSuccess()) {
+        result = device->GetExtendedApplicationArea(data, out_size);
+        result = VerifyDeviceResult(device, result);
+    }
+
+    return result;
+}
+
+Result DeviceManager::SetExtendedApplicationArea(u64 device_handle, std::span<const u8> data) {
+    std::scoped_lock lock{mutex};
+
+    std::shared_ptr<NfcDevice> device = nullptr;
+    auto result = GetDeviceHandle(device_handle, device);
+
+    if (result.IsSuccess()) {
+        result = device->SetExtendedApplicationArea(data);
+        result = VerifyDeviceResult(device, result);
+    }
+
+    return result;
+}
+
 Result DeviceManager::Flush(u64 device_handle) {
     std::scoped_lock lock{mutex};
 

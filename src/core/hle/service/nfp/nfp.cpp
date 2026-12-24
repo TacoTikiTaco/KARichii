@@ -42,6 +42,10 @@ public:
             {23, &IUser::AttachAvailabilityChangeEvent, "AttachAvailabilityChangeEvent"},
             {24, &IUser::RecreateApplicationArea, "RecreateApplicationArea"},
             {25, &IUser::StartDetection, "StartDetectionWithFilter"},
+            {300, &IUser::Initialize, "InitializeWithExtendedApplicationArea"},
+            {301, &IUser::GetExtendedApplicationAreaInfo, "GetExtendedApplicationAreaInfo"},
+            {302, &IUser::GetExtendedApplicationArea, "GetExtendedApplicationArea"},
+            {303, &IUser::SetExtendedApplicationArea, "SetExtendedApplicationArea"},
         };
         // clang-format on
 

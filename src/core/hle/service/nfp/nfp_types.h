@@ -303,6 +303,17 @@ struct CommonInfo {
 };
 static_assert(sizeof(CommonInfo) == 0x40, "CommonInfo is an invalid size");
 
+// This is nn::nfp::ExtendedApplicationAreaInfo
+struct ExtendedApplicationAreaInfo {
+    u32 extended_application_area_size;
+    INSERT_PADDING_BYTES(0x3C);
+};
+static_assert(sizeof(ExtendedApplicationAreaInfo) == 0x40,
+              "ExtendedApplicationAreaInfo is an invalid size");
+
+// The largest extended area a game is known to use (Kirby Air Riders)
+using ExtendedApplicationArea = std::array<u8, 0x60>;
+
 // This is nn::nfp::ModelInfo
 struct ModelInfo {
     u16 character_id;

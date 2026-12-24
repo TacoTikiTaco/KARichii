@@ -75,6 +75,9 @@ public:
     Result GetApplicationAreaId(u32& application_area_id) const;
     Result GetApplicationArea(std::span<u8> data) const;
     Result SetApplicationArea(std::span<const u8> data);
+    Result GetExtendedApplicationAreaInfo(NFP::ExtendedApplicationAreaInfo& info) const;
+    Result GetExtendedApplicationArea(std::span<u8> data, u32& out_size) const;
+    Result SetExtendedApplicationArea(std::span<const u8> data);
     Result CreateApplicationArea(u32 access_id, std::span<const u8> data);
     Result RecreateApplicationArea(u32 access_id, std::span<const u8> data);
     Result DeleteApplicationArea();
@@ -105,6 +108,7 @@ private:
     bool LoadNfcTag(u8 protocol, u8 tag_type, u8 uuid_length, UniqueSerialNumber uuid);
     bool LoadAmiiboData();
     void CloseNfcTag();
+    Result CheckExtendedApplicationArea() const;
 
     NFP::AmiiboName GetAmiiboName(const NFP::AmiiboSettings& settings) const;
     void SetAmiiboName(NFP::AmiiboSettings& settings, const NFP::AmiiboName& amiibo_name) const;
@@ -140,6 +144,8 @@ private:
 
     TagInfo real_tag_info{};
     NFP::NTAG215File tag_data{};
+    // Amiibo files have no place for it, so it lasts only as long as the amiibo stays loaded
+    NFP::ExtendedApplicationArea extended_application_area{};
     NFP::EncryptedNTAG215File encrypted_tag_data{};
 };
 

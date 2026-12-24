@@ -25,6 +25,9 @@ public:
     void OpenApplicationArea(HLERequestContext& ctx);
     void GetApplicationArea(HLERequestContext& ctx);
     void SetApplicationArea(HLERequestContext& ctx);
+    void GetExtendedApplicationAreaInfo(HLERequestContext& ctx);
+    void GetExtendedApplicationArea(HLERequestContext& ctx);
+    void SetExtendedApplicationArea(HLERequestContext& ctx);
     void Flush(HLERequestContext& ctx);
     void Restore(HLERequestContext& ctx);
     void CreateApplicationArea(HLERequestContext& ctx);
