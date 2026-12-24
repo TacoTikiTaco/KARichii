@@ -16,7 +16,7 @@ You need your own console, game, keys and firmware. None of them come with KARic
 
 **Pictures**
 - The cards of the main menu and My Machine no longer turn black or empty. ([#3878](https://github.com/zortos293/Lichii/pull/3878))
-- The list of lessons no longer comes up empty.
+- The list of lessons no longer comes up empty. ([#3893](https://github.com/zortos293/Lichii/pull/3893))
 - 17 of the game's 27,540 shader programs were refused, so whatever they draw was left out. None is refused any more.
 - The first letter of a text is no longer drawn twice.
 - Direction buttons and sticks have their signs instead of empty boxes when no firmware is installed.
@@ -47,7 +47,7 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 ## What else is different from Lichii
 
 - Its own icon, a Compact Star drawn by Taco, its own name and its own folder for settings and saves (`karichii`), so both can be on one PC. Lichii's data is only ever copied.
-- It does not look for updates by itself. New versions appear on the [`karichii` branch](https://github.com/TacoTikiTaco/Lichii/tree/karichii).
+- It does not look for updates by itself. New versions appear on the [`karichii` branch](https://github.com/TacoTikiTaco/KARichii/tree/karichii).
 - Lichii's Mod Store and its compatibility site are open to other builds. Both work, and a report says it comes from KARichii.
 - Bug reports are not sent to Lichii; a report is only saved on your PC. Pictures for the game list are not fetched unless you switch that on.
 - It is built without FlyHigh frame generation and without Discord status.
@@ -64,7 +64,7 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 
 - Icon: Taco.
 - Button signs: Kenney, "Input Prompts" 1.5a, https://kenney.nl/assets/input-prompts, Creative Commons Zero (CC0 1.0).
-- Everything KARichii is built on: see the [README](https://github.com/TacoTikiTaco/Lichii/blob/karichii/README.md).
+- Everything KARichii is built on: see the [README](https://github.com/TacoTikiTaco/KARichii/blob/karichii/README.md).
 
 ## Licence
 

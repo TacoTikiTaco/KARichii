@@ -49,11 +49,11 @@ endif()
 # Generate cpp with Git revision from template
 
 # KARichii asks its own repository, never Lichii's: an update from there would replace it.
-set(BUILD_AUTO_UPDATE_STABLE_REPO "TacoTikiTaco/Lichii")
+set(BUILD_AUTO_UPDATE_STABLE_REPO "TacoTikiTaco/KARichii")
 set(BUILD_AUTO_UPDATE_STABLE_API "api.github.com")
-set(BUILD_AUTO_UPDATE_API_PATH "/repos/TacoTikiTaco/Lichii/releases?per_page=100")
+set(BUILD_AUTO_UPDATE_API_PATH "/repos/TacoTikiTaco/KARichii/releases?per_page=100")
 set(BUILD_AUTO_UPDATE_WEBSITE "https://github.com")
-set(BUILD_AUTO_UPDATE_REPO "TacoTikiTaco/Lichii")
+set(BUILD_AUTO_UPDATE_REPO "TacoTikiTaco/KARichii")
 if (NIGHTLY_BUILD)
     set(REPO_NAME "KARichii Nightly")
 else()

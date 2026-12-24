@@ -227,7 +227,7 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     };
     const Link link_targets[] = {
         {tr("Source Code"),
-         QStringLiteral("https://github.com/TacoTikiTaco/Lichii/tree/karichii"), u"github-logo"},
+         QStringLiteral("https://github.com/TacoTikiTaco/KARichii/tree/karichii"), u"github-logo"},
         {QStringLiteral("Lichii, which KARichii is built on"),
          QStringLiteral("https://github.com/zortos293/Lichii"), u"link"},
         {tr("Credits and License"),
