@@ -91,6 +91,8 @@ std::vector<u8> SyntheticBnsh() {
     Put<u32>(data, 0x2a0 + 96, 1);
     Put<u32>(data, 0x2a0 + 100, 1000);
     Put<u32>(data, 0x2a0 + 104, 256);
+    Put<u32>(data, 0x2a0 + 60, 8);
+    Put<u32>(data, 0x2a0 + 64, 16);
     for (size_t i = 0x320; i < data.size(); ++i) {
         data[i] = static_cast<u8>(~i);
     }
@@ -283,6 +285,9 @@ TEST_CASE("ShaderPrecache: a BNSH file gives each stage's code and control", "[v
     REQUIRE(control->workgroup == std::array<u32, 3>{64, 2, 1});
     REQUIRE(control->shared_memory == 1024);
     REQUIRE(control->local_memory == 256);
+    const auto constants = ShaderWarm::ProgramConstants(codes[1], *control);
+    REQUIRE(std::vector<u8>(constants.begin(), constants.end()) ==
+            std::vector<u8>(bnsh.begin() + 0x330, bnsh.begin() + 0x338));
     REQUIRE_FALSE(ShaderWarm::ReadComputeControl(std::span{controls[1]}.first(107)).has_value());
 }
 
@@ -808,6 +813,55 @@ TEST_CASE("ShaderPrecache: a compute entry reads back like a pipeline cache entr
     REQUIRE(env.ReadTextureType(5) == guess.texture_type);
     REQUIRE(env.IsCbufStorageBufferPointer(0, 0x10) == guess.storage_pointer_bank0);
     REQUIRE(env.IsCbufStorageBufferPointer(1, 0x10) == guess.storage_pointer_other);
+}
+
+TEST_CASE("ShaderPrecache: a compute entry records the program's own constants", "[video_core]") {
+    ShaderWarm::LoweredCode lowered;
+    lowered.code.resize(16 * sizeof(u64));
+    // Two instructions, then the 8 bytes most of Kirby Air Riders' programs with constants have
+    std::vector<u8> program(2 * 16 + 8);
+    Put<u32>(program, 32, 0x18);
+    Put<u32>(program, 36, 7);
+    ShaderWarm::ComputeControl control{{8, 8, 1}, 0, 32, 8, 32};
+    const auto constants = ShaderWarm::ProgramConstants(program, control);
+    REQUIRE(constants.size() == 8);
+    ShaderWarm::ComputeKey key{};
+    ShaderWarm::ComputeKey plain_key{};
+    const auto entry = ShaderWarm::ComputeEntry(lowered, control, key, constants);
+    const auto plain = ShaderWarm::ComputeEntry(lowered, control, plain_key);
+    REQUIRE(key == plain_key); // The key is the one the game's dispatch makes, without constants
+    REQUIRE(entry.size() == plain.size() + 2 * (sizeof(u64) + sizeof(u32)));
+
+    TempDir dir;
+    const auto file = dir.path / "entry.bin";
+    WriteBytes(file, std::string_view{reinterpret_cast<const char*>(entry.data()), entry.size()});
+    std::ifstream in(file, std::ios::binary);
+    in.exceptions(std::ifstream::failbit);
+    in.seekg(sizeof(u32));
+    VideoCommon::FileEnvironment env;
+    env.Deserialize(in, static_cast<std::streamoff>(entry.size()));
+    REQUIRE(static_cast<size_t>(in.tellg()) + key.size() == entry.size());
+    static const VideoCommon::GuessMissing guess{};
+    REQUIRE_THROWS_AS(env.LocalMemoryHighSize(), VideoCommon::MissingLocalMemoryLayout);
+    env.SetGuessMissing(&guess);
+    REQUIRE(env.ReadCbufValue(1, 0) == 0x18);
+    REQUIRE(env.ReadCbufValue(1, 4) == 7);
+    REQUIRE(env.ReadCbufValue(1, 8) == guess.cbuf_other);
+    REQUIRE(env.ReadCbufValue(0, 0) == guess.cbuf_bank0);
+    REQUIRE(env.LocalMemorySize() == 32);
+    REQUIRE(env.LocalMemoryHighSize() == guess.local_memory_high);
+
+    // Constants outside the code, or more than a constant buffer holds, are not taken.
+    control.constants_offset = 36;
+    REQUIRE(ShaderWarm::ProgramConstants(program, control).empty());
+    control.constants_offset = 0xffffffff;
+    REQUIRE(ShaderWarm::ProgramConstants(program, control).empty());
+    control.constants_offset = 0;
+    control.constants_size = 0x10001;
+    program.resize(0x20000);
+    REQUIRE(ShaderWarm::ProgramConstants(program, control).empty());
+    control.constants_size = 0;
+    REQUIRE(ShaderWarm::ProgramConstants(program, control).empty());
 }
 
 TEST_CASE("ShaderPrecache: a program naming no texture bank reads bank 0", "[video_core]") {

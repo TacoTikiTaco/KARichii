@@ -335,8 +335,8 @@ private:
 };
 
 /// A cache record lacks the native compute local memory layout its translation reads: made before
-/// the layout was recorded, or a precache file entry, which records no reads. The game's dispatch
-/// translates the program from live state.
+/// the layout was recorded. The game's dispatch translates the program from live state. A precache
+/// file entry records none either, but is translated with a guess (GuessMissing).
 class MissingLocalMemoryLayout final : public Shader::LogicError {
 public:
     MissingLocalMemoryLayout() : Shader::LogicError{"Uncached native local memory layout"} {}
@@ -352,6 +352,9 @@ struct GuessMissing {
     Shader::TexturePixelFormat pixel_format{static_cast<Shader::TexturePixelFormat>(16)};
     bool storage_pointer_bank0{true};  ///< Bank 0 always held storage pointers in the test title's records
     bool storage_pointer_other{false}; ///< Banks 1-4 never did (95% identical SPIR-V offline)
+    /// High part of native compute local memory: 0 in all of Kirby Air Riders' recorded programs
+    /// that use local memory (672 in one cache)
+    u32 local_memory_high{0};
 };
 
 class FileEnvironment final : public Shader::Environment {
