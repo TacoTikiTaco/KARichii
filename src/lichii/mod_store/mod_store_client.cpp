@@ -23,6 +23,7 @@
 #include <QRegularExpression>
 #include <QTimer>
 #include <QUrlQuery>
+#include "common/scm_rev.h"
 
 namespace ModStore {
 namespace {
@@ -684,6 +685,10 @@ void Request::Get(const QUrl& url) {
     request.setAttribute(QNetworkRequest::CacheLoadControlAttribute,
                          QNetworkRequest::AlwaysNetwork);
     request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
+    // The store asks other emulators to say who they are.
+    request.setHeader(QNetworkRequest::UserAgentHeader,
+                      QStringLiteral("KARichii/%1 ModStore")
+                          .arg(QString::fromUtf8(Common::g_build_version)));
     request.setRawHeader("Accept-Encoding", "identity");
     request.setRawHeader("Cache-Control", "no-store");
     switch (transfer->kind) {

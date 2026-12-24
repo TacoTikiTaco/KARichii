@@ -48,7 +48,8 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 
 - Its own name and its own folder for settings and saves (`karichii`), so both can be on one PC. Lichii's data is only ever copied.
 - It does not look for updates by itself. New versions come from Taco.
-- The servers Lichii's author runs for Lichii are not used: no compatibility reports, no bug reports (a report is only saved on your PC), no Mod Store, and pictures for the game list are not fetched unless you switch that on.
+- Lichii's Mod Store and its compatibility site are open to other builds. Both work, and a report says it comes from KARichii.
+- Bug reports are not sent to Lichii; a report is only saved on your PC. Pictures for the game list are not fetched unless you switch that on.
 - It is built without FlyHigh frame generation and without Discord status.
 
 ## Working on it

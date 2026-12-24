@@ -2708,7 +2708,6 @@ void MainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_Firmware_From_ZIP, &MainWindow::OnInstallFirmwareFromZIP);
     connect_menu(ui->action_Install_Keys, &MainWindow::OnInstallDecryptionKeys);
     connect_menu(ui->action_Mod_Store, &MainWindow::OnOpenModStore);
-    ui->action_Mod_Store->setVisible(false); // See OpenModStore
 #ifdef ENABLE_UPDATE_CHECKER
     connect_menu(ui->action_Check_For_Updates, [this] { CheckForUpdates(true); });
 #else
@@ -6527,15 +6526,6 @@ bool MainWindow::OpenModStore(QWidget* parent, u64 initial_title_id, const std::
     auto& system = *QtCommon::system;
     if (mod_store_open || close_pending || boot_in_progress || emulation_running ||
         system.IsPoweredOn()) {
-        return false;
-    }
-    // The store is a server Lichii's author runs for Lichii, so KARichii only opens one whose
-    // address the player entered.
-    if (const auto& url = UISettings::values.mod_store_api_url; url.GetValue() == url.GetDefault()) {
-        QMessageBox::information(
-            parent, tr("Mod Store"),
-            QStringLiteral("The Mod Store belongs to Lichii and is off in KARichii. You can still add "
-                           "mods from a folder or a ZIP in the game's add-ons."));
         return false;
     }
     if (nx_metadata_write_in_progress) {

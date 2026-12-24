@@ -10,7 +10,7 @@
 **KARichii is an unofficial version of [Lichii](https://github.com/zortos293/Lichii), the open-source Nintendo Switch and Switch 2 emulator, for people who mod Kirby Air Riders.** It is Lichii's newest version plus fixes for that game which are on their way into Lichii as pull requests.
 
 - **What is different:** [docs/KARichii.md](docs/KARichii.md) lists the fixes, what does not work yet and what was tested.
-- **It is not made or supported by the Lichii project.** If something breaks, ask Taco, not Lichii, unless it also happens in Lichii's own newest build. The servers Lichii's author runs for Lichii (compatibility site, mod store, bug reports, artwork lookup) are not used here unless you switch them on.
+- **It is not made or supported by the Lichii project.** If something breaks, ask Taco, not Lichii, unless it also happens in Lichii's own newest build. Lichii's Mod Store and compatibility site are open to other builds and work here, under KARichii's name. Bug reports are only saved on your PC, never sent to Lichii.
 - **It sits next to a normal Lichii.** Settings, saves and shader caches are in `%APPDATA%\karichii` (on Linux and macOS in `karichii` folders). On the first start it offers to copy what you have in Lichii; your Lichii stays as it is. A folder named `user` next to the program is used instead, as in Lichii.
 - **No games, keys or firmware.** You need your own console and your own copy of the game.
 - **Some names still say Lichii:** the program file is `lichii.exe`, and so are the folders in the source. That keeps Lichii's updates easy to merge.
