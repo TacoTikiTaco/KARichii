@@ -672,7 +672,7 @@ void MacroInterpreterImpl::SetRegister(u32 register_id, u32 value) {
 
 /// Calls a GPU Engine method with the input parameter.
 void MacroInterpreterImpl::Send(Core::System& system, Engines::Maxwell3D& maxwell3d, u32 value) {
-    maxwell3d.CallMethod(system, method_address.address, value, true);
+    maxwell3d.CallMethodFromMacro(system, method_address.address, value);
     // Increment the method address by the method increment.
     method_address.address.Assign(method_address.address.Value() + method_address.increment.Value());
 }
@@ -1012,7 +1012,7 @@ void MacroJITx64Impl::Compile_Read(Core::System& system, Macro::Opcode opcode) {
 }
 
 static void MacroJIT_SendThunk(Core::System* system, Engines::Maxwell3D* maxwell3d, Macro::MethodAddress method_address, u32 value) {
-    maxwell3d->CallMethod(*system, method_address.address, value, true);
+    maxwell3d->CallMethodFromMacro(*system, method_address.address, value);
 }
 
 void MacroJITx64Impl::Compile_Send(Core::System& system, Xbyak::Reg32 value) {
@@ -1417,7 +1417,7 @@ void MacroEngine::Execute(Core::System& system, Engines::Maxwell3D& maxwell3d, u
                 }
                 {
                     VideoCommon::Nx2Profile::Scope method_scope{VideoCommon::Nx2Profile::Zone::Method};
-                    maxwell3d.CallMethod(system, address, value, true);
+                    maxwell3d.CallMethodFromMacro(system, address, value);
                 }
                 // Turing/Ampere MME DMA methods: 0x550 SET_MME_MEM_ADDRESS_A/B, 0x558 data RAM
                 // address, 0x55c MME_DMA_READ, 0x560 MME_DMA_READ_FIFOED, 0x564 MME_DMA_WRITE,

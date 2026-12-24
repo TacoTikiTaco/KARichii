@@ -670,7 +670,37 @@ void Maxwell3D::CallMacroMethod(Core::System& system, u32 method, std::span<cons
 
     // Execute the current macro.
     GetNativeMacroEngine().Execute(system, *this, GetNativeMacroPositions()[entry], parameters);
+    FlushMacroDrawEnd(system);
     draw_manager.DrawDeferred(*this);
+}
+
+void Maxwell3D::CallMethodFromMacro(Core::System& system, u32 method, u32 argument) {
+    constexpr u32 draw_begin = MAXWELL3D_REG_INDEX(draw.begin);
+    constexpr u32 draw_end = MAXWELL3D_REG_INDEX(draw.end);
+    if (macro_draw_end_waits) [[unlikely]] {
+        if (method == draw_begin && DrawManager::IsSubsequentInstance(argument)) {
+            macro_draw_end_waits = false;
+        } else {
+            FlushMacroDrawEnd(system);
+        }
+    }
+    // Only a draw.end that repeats the register's value can be left out.
+    if (method == draw_end && regs.reg_array[draw_end] == argument &&
+        shadow_state.reg_array[draw_end] == argument &&
+        shadow_state.shadow_ram_control != Regs::ShadowRamControl::Replay &&
+        draw_manager.AtFirstInstance(*this)) {
+        macro_draw_end_waits = true;
+        return;
+    }
+    CallMethod(system, method, argument, true);
+}
+
+void Maxwell3D::FlushMacroDrawEnd(Core::System& system) {
+    if (macro_draw_end_waits) {
+        macro_draw_end_waits = false;
+        constexpr u32 draw_end = MAXWELL3D_REG_INDEX(draw.end);
+        CallMethod(system, draw_end, regs.reg_array[draw_end], true);
+    }
 }
 
 void Maxwell3D::TraceFirstMethodWrite(u32 method, u32 argument) {
@@ -1899,10 +1929,15 @@ struct Maxwell3D::FrontState {
     bool verify{}; ///< FrontVerifyEnabled(), read once
     /// The back's draw manager is in an instance loop (DrawMode::Instance): draw.end does nothing.
     bool instance_loop{};
+    /// The last draw.begin was an instance loop's First: draw.end draws that instance.
+    bool first_instance{};
     /// True once a draw.begin(Subsequent) has been sent inside the current unbroken instance loop.
     bool instance_coalesce_ready{};
     /// Coalesced draw.begin(Subsequent) increments while inside an active instance loop macro.
     u32 pending_instances{};
+    /// pending_instances while a macro's draw.end of a first instance waits for the next write, as
+    /// in CallMethodFromMacro.
+    static constexpr u32 HeldDrawEnd = ~0U;
     /// Cached value of Nx2FastDraw::DynamicStateMask() used to populate method_flags[].fast_draw_param.
     u8 cached_dynamic_mask{};
     /// Inline TuringMacroJit byte masks (1 = eligible for x64 inline skip / read).
@@ -3090,6 +3125,7 @@ bool Maxwell3D::FrontRunOnBack(Core::System& system, VideoCommon::GpuSplit& spli
             engine_ptr->split_writes = &macro->write_set;
             const u64 unexpected = engine_ptr->split_unexpected_writes;
             engine_ptr->Execute(*system_ptr, *this, macro->start, parameters);
+            FlushMacroDrawEnd(*system_ptr);
             if (engine_ptr->split_unexpected_writes != unexpected) {
                 macro->escaped.store(true, std::memory_order_relaxed);
                 escapes->fetch_add(1, std::memory_order_release);
@@ -3163,7 +3199,13 @@ bool Maxwell3D::FrontTakeOver(VideoCommon::GpuSplit& split, FrontState& fs, u32 
 }
 
 void Maxwell3D::FrontFlushInstances(VideoCommon::GpuSplit& split, FrontState& fs) {
-    if (fs.pending_instances != 0) {
+    if (fs.pending_instances == FrontState::HeldDrawEnd) {
+        constexpr u32 draw_end = MAXWELL3D_REG_INDEX(draw.end);
+        fs.pending_instances = 0;
+        split.MacroWrite(this, draw_end, fs.regs[draw_end], VideoCommon::GpuSplit::Writes::Noted);
+        fs.sink_pending = false;
+        FrontNoteWrites(split, fs, draw_end, 1);
+    } else if (fs.pending_instances != 0) {
         split.AddInstances(this, fs.pending_instances);
         fs.pending_instances = 0;
     }
@@ -3183,7 +3225,8 @@ void Maxwell3D::FrontTrackInstanceLoop(FrontState& fs, u32 method, u32 value) {
     switch (method) {
     case MAXWELL3D_REG_INDEX(draw.begin):
         // Instance id, bits 27:26: First leaves an instance loop, Subsequent enters one.
-        if (((value >> 26) & 3) == 0) {
+        fs.first_instance = ((value >> 26) & 3) == 0;
+        if (fs.first_instance) {
             fs.instance_loop = false;
         } else if (((value >> 26) & 3) == 1) {
             fs.instance_loop = true;
@@ -3193,6 +3236,7 @@ void Maxwell3D::FrontTrackInstanceLoop(FrontState& fs, u32 method, u32 value) {
     case MAXWELL3D_REG_INDEX(inline_index_2x16.even):
     case MAXWELL3D_REG_INDEX(inline_index_4x8.index0):
         fs.instance_loop = false; // DrawMode::InlineIndex: draw.end draws
+        fs.first_instance = false;
         break;
     case MAXWELL3D_REG_INDEX(vertex_array_instance_first):
     case MAXWELL3D_REG_INDEX(vertex_array_instance_subsequent):
@@ -3208,6 +3252,17 @@ void Maxwell3D::FrontTrackInstanceLoop(FrontState& fs, u32 method, u32 value) {
 bool Maxwell3D::FrontSkipsLoopWrite(FrontState& fs, u32 method, u32 value, bool shadow_kept,
                                     bool from_macro) {
     FrontTrackInstanceLoop(fs, method, value);
+    if (from_macro) {
+        if (fs.pending_instances == FrontState::HeldDrawEnd &&
+            method == MAXWELL3D_REG_INDEX(draw.begin) && DrawManager::IsSubsequentInstance(value)) {
+            fs.pending_instances = 0; // The loop's deferred draw covers its first instance
+        } else if (method == MAXWELL3D_REG_INDEX(draw.end) && fs.first_instance && shadow_kept &&
+                   fs.pending_instances == 0 && fs.regs[method] == value) {
+            fs.pending_instances = FrontState::HeldDrawEnd;
+            fs.draw_pending = true;
+            return true;
+        }
+    }
     if (!fs.skip_same || fs.sink_pending || !shadow_kept || fs.regs[method] != value) {
         return false;
     }
