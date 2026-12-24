@@ -54,7 +54,7 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 
 ## Working on it
 
-- The branch is `karichii`: Lichii's `nx2` branch, the fixes, and the changes listed above. The fixes also have a branch each (`up/...`); those belong to the pull requests to Lichii and stay as they are.
+- The branch is `karichii`: Lichii's `nx2` branch, the fixes, and the changes listed above. The fixes also have a branch each, such as `nvidia-merge-leftover`; those belong to the pull requests to Lichii and stay as they are.
 - A fix of your own: open a pull request against `karichii`, one fix at a time. If it helps other games too, offer it to Lichii as well.
 - New Lichii versions come in as a merge: `git fetch https://github.com/zortos293/Lichii nx2`, then `git merge FETCH_HEAD`. A fix that Lichii has taken over usually merges without any work.
 - To keep those merges easy, leave Lichii's names in the source alone. `src/lichii/util/brand_translator.h` changes the name in the texts the program shows. A text that means Lichii itself must not go through `tr()`.
