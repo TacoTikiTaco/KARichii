@@ -17,7 +17,7 @@
 - **There is no ready-made download yet.** To build it, follow Lichii's [docs/Build.md](docs/Build.md) with the source of the [`karichii` branch](https://github.com/TacoTikiTaco/Lichii/tree/karichii).
 - **Sending a fix:** open a pull request against the `karichii` branch. One fix per pull request, with what was wrong, what you changed and what you tested in the game. Nothing taken from a game: no dumps, extracted shaders, shader caches or save files. A fix that helps other games too should also go to Lichii, following its [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Credits:** nearly all of this is the work of Lichii's authors and of the projects it is built on (Eglantine, Eden, yuzu, Sudachi). The licence is theirs too: GPL-3.0-or-later. KARichii is not affiliated with Nintendo, HAL Laboratory or Sora.
+**Credits:** nearly all of this is the work of Lichii's authors and of the projects it is built on (Eglantine, Eden, yuzu, Sudachi). The licence is theirs too: GPL-3.0-or-later. KARichii's icon is by Taco. KARichii is not affiliated with Nintendo, HAL Laboratory or Sora.
 
 ---
 

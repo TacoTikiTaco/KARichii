@@ -46,7 +46,7 @@ Not tested: AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, onli
 
 ## What else is different from Lichii
 
-- Its own name and its own folder for settings and saves (`karichii`), so both can be on one PC. Lichii's data is only ever copied.
+- Its own icon, a Compact Star drawn by Taco, its own name and its own folder for settings and saves (`karichii`), so both can be on one PC. Lichii's data is only ever copied.
 - It does not look for updates by itself. New versions appear on the [`karichii` branch](https://github.com/TacoTikiTaco/Lichii/tree/karichii).
 - Lichii's Mod Store and its compatibility site are open to other builds. Both work, and a report says it comes from KARichii.
 - Bug reports are not sent to Lichii; a report is only saved on your PC. Pictures for the game list are not fetched unless you switch that on.
