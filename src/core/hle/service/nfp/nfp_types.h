@@ -314,13 +314,14 @@ static_assert(sizeof(ExtendedApplicationAreaInfo) == 0x40,
 // The largest extended area a game is known to use (Kirby Air Riders)
 using ExtendedApplicationArea = std::array<u8, 0x60>;
 
-// This is nn::nfp::ModelInfo
+// This is nn::nfp::ModelInfo. The type and the series are the other way round on the tag, see
+// AmiiboModelInfo.
 struct ModelInfo {
     u16 character_id;
     u8 character_variant;
-    AmiiboType amiibo_type;
-    u16 model_number;
     AmiiboSeries series;
+    u16 model_number;
+    AmiiboType amiibo_type;
     INSERT_PADDING_BYTES(0x39); // Unknown
 };
 static_assert(sizeof(ModelInfo) == 0x40, "ModelInfo is an invalid size");

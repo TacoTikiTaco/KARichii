@@ -697,9 +697,9 @@ Result NfcDevice::GetModelInfo(NFP::ModelInfo& model_info) const {
     model_info = {
         .character_id = model_info_data.character_id,
         .character_variant = model_info_data.character_variant,
-        .amiibo_type = model_info_data.amiibo_type,
-        .model_number = model_info_data.model_number,
         .series = model_info_data.series,
+        .model_number = model_info_data.model_number,
+        .amiibo_type = model_info_data.amiibo_type,
     };
     return ResultSuccess;
 }
