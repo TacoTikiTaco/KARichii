@@ -26,7 +26,7 @@ You need your own console, game, keys and firmware. None of them come with KARic
 - "Precompile All Shaders" prepares this game's effects properly. That takes a while once (about 18 minutes here) and removes most of the stops in the first matches.
 
 **Amiibo** (newer than the first download, `karichii-85dd2ce`)
-- The amiibo page in Extras works with amiibo files. The game used to stop there with error 2115-0080.
+- The amiibo page in Extras works with amiibo files. The game used to stop there with error 2115-0080. When the game asks for a figure, choose the file with Emulation > Load/Remove Amiibo (F2).
 - The game saves to the file with the figure's own ID, as it does on a real figure. The ID used to be wrong for some kinds of file.
 - Figures of some other series are no longer taken for cards, and cards no longer for figures.
 
@@ -47,7 +47,7 @@ Kirby Air Riders 1.3.3 on Windows 11 with one graphics card, an NVIDIA RTX 5070 
 
 Also played: Top Ride, Road Trip and the menus. The menu cards were checked with graphics memory limited to 8 GB as well.
 
-Amiibo were tested with homemade files in the command-line version: Figure Players are accepted, race, gain levels, learn and are saved.
+Amiibo were tested with homemade files only: Figure Players are accepted, race, gain levels, learn and are saved (the races in the command-line version).
 
 Not tested: amiibo files made from a real figure, amiibo saves from a console, AMD and Intel cards, other NVIDIA cards, Linux, macOS, Android, online play, and other games.
 
