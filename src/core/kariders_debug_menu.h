@@ -46,6 +46,7 @@ enum class Command : u32 {
     Give = 2, ///< an ability or a held item, in place of whatever the rider has of the two
     ChangeStat = 3,
     SpawnMachine = 5,
+    Spit = 9, ///< whatever the rider has goes, and he spits a star
 };
 
 struct Request {
@@ -114,6 +115,7 @@ constexpr u32 Command = 0x10; // then kind, amount
 constexpr u32 Done = 0x1C;
 constexpr u32 Result = 0x20;
 constexpr u32 Place = 0x24; // then style, seat
+constexpr u32 StillTrying = 0x64; ///< frames the game side goes on trying after it said done
 constexpr u32 InCity = 1U << 0;
 constexpr u32 Online = 1U << 1;
 constexpr u32 OnMachine = 1U << 2;
@@ -140,6 +142,7 @@ private:
     bool GameListens(Clock::time_point now);
     void Send(const Request& request, Clock::time_point now);
     void CollectAnswer(Clock::time_point now);
+    void WatchTries(Clock::time_point now);
     void TakeBack();
     void Say(std::string_view text, Clock::time_point now);
 
@@ -156,6 +159,8 @@ private:
     std::optional<Request> waiting;
     u32 waiting_number = 0;
     u32 sent_at = 0; ///< in heartbeats
+    bool trying = false; ///< done, but the rider may not have it yet
+    std::optional<u32> tries_over; ///< the heartbeat at which the tries were first seen over
     std::string message;
     Clock::time_point message_until{};
     mutable std::mutex text_mutex;

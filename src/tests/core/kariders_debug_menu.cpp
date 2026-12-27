@@ -19,7 +19,7 @@ using namespace Core::KaridersDebugMenu;
 
 /// The game's side: a mailbox that beats once per frame and answers one frame later.
 struct Game {
-    std::array<u32, 24> words{};
+    std::array<u32, 28> words{};
     std::vector<std::array<u32, 4>> asked; ///< command, kind, amount, place
     u32 result = 0;
     bool answers = true;
@@ -90,8 +90,8 @@ TEST_CASE("KARiders debug menu: D-pad Down turns the pages", "[core]") {
 TEST_CASE("KARiders debug menu: the player tools ask for the right thing", "[core]") {
     Game game;
     game.Tap(Button::Down);
-    game.Tap(Button::A, Button::L); // NONE does nothing
-    REQUIRE(game.asked.empty());
+    game.Tap(Button::A, Button::L); // NONE spits a star
+    REQUIRE(game.asked.back() == std::array<u32, 4>{9, 0, 1, 0});
     game.Tap(Button::Down, Button::L);
     REQUIRE(game.Left() == "FIRE");
     game.Tap(Button::A, Button::L);
@@ -228,6 +228,50 @@ TEST_CASE("KARiders debug menu: says when the game does not do it", "[core]") {
         game.Frame(0);
     }
     REQUIRE(game.Left() == "FIRE");
+}
+
+TEST_CASE("KARiders debug menu: says when an ability never comes", "[core]") {
+    Game game;
+    game.Tap(Button::Down);
+    game.Tap(Button::Down, Button::L);
+    game.words[25] = 240;
+    game.Tap(Button::A, Button::L);
+    const auto frames = [&game](int count) {
+        for (int frame = 0; frame < count; ++frame) {
+            game.Frame(0);
+        }
+    };
+    frames(200);
+    REQUIRE(game.Left() == "FIRE");
+    SECTION("it came") {
+        game.words[25] = 0;
+        frames(5);
+        REQUIRE(game.Left() == "FIRE");
+    }
+    SECTION("it did not") {
+        game.words[25] = 0;
+        game.words[8] = 4;
+        frames(5);
+        REQUIRE(game.Left() == "GAME SAID NO");
+        frames(100);
+        REQUIRE(game.Left() == "FIRE");
+    }
+    SECTION("the result is written a moment later") {
+        game.words[25] = 0;
+        frames(1);
+        game.words[8] = 4;
+        frames(3);
+        REQUIRE(game.Left() == "GAME SAID NO");
+    }
+    SECTION("something else was asked for since") {
+        game.Tap(Button::Down, Button::L);
+        game.result = 0;
+        game.Tap(Button::A, Button::L);
+        REQUIRE(game.asked.size() == 2);
+        game.words[25] = 0;
+        frames(5);
+        REQUIRE(game.Left() == "WHEEL");
+    }
 }
 
 TEST_CASE("KARiders debug menu: waits while the game stands still", "[core]") {

@@ -233,6 +233,10 @@ constexpr std::array<int, Pages::ToolCount> ValueCount{
 
 constexpr std::array Refusals{""sv, "NOT NOW"sv, "UNKNOWN KIND"sv, "REFUSED"sv, "GAME SAID NO"sv};
 
+std::string_view Refusal(u32 result) {
+    return result < Refusals.size() ? Refusals[result] : Refusals.back();
+}
+
 template <typename T>
 std::string_view NameAt(const T& names, int index) {
     if (index < 0 || static_cast<std::size_t>(index) >= names.size()) {
@@ -337,8 +341,11 @@ std::optional<Request> Pages::Press(u64 pressed) {
     switch (tool) {
     case Ability: {
         u32 kind = Abilities[current].kind;
-        if (!a || kind == NoKind) {
+        if (!a) {
             break;
+        }
+        if (kind == NoKind) {
+            return Request{Command::Spit, 0};
         }
         if (kind == AnyAbility) {
             kind = FirstAbility + random(AbilityCount);
@@ -406,6 +413,7 @@ u64 Menu::Update(u64 held, Clock::time_point now) {
         return held & ~kept;
     }
     CollectAnswer(now);
+    WatchTries(now);
 
     const bool holds_l = (held & Button::AnyL) != 0;
     if ((pressed & Button::Down) != 0 && (held & (Button::AnyL | Button::AnyR | Button::X)) == 0) {
@@ -451,6 +459,7 @@ u64 Menu::Rest(u64 held) {
     if (waiting) {
         TakeBack();
     }
+    trying = false;
     pages.Close();
     message_until = {};
     std::scoped_lock lock{text_mutex};
@@ -497,6 +506,7 @@ void Menu::Send(const Request& request, Clock::time_point now) {
     }
     waiting = request;
     waiting_number = next;
+    trying = false;
     sent_at = heartbeat;
 }
 
@@ -511,7 +521,10 @@ void Menu::CollectAnswer(Clock::time_point now) {
                  static_cast<u32>(waiting->command), waiting->kind, waiting->amount, waiting->place,
                  result);
         if (result != 0) {
-            Say(result < Refusals.size() ? Refusals[result] : "GAME SAID NO"sv, now);
+            Say(Refusal(result), now);
+        } else if (waiting->command == Command::Give || waiting->command == Command::Spit) {
+            trying = true;
+            tries_over.reset();
         }
         waiting.reset();
     } else if (heartbeat - sent_at > AnswerFrames) {
@@ -519,6 +532,31 @@ void Menu::CollectAnswer(Clock::time_point now) {
                     static_cast<u32>(waiting->command), waiting->kind);
         Say("NO ANSWER", now);
         waiting.reset();
+    }
+}
+
+void Menu::WatchTries(Clock::time_point now) {
+    if (!trying) {
+        return;
+    }
+    const auto left = ReadWords<1>(memory, Mail::StillTrying);
+    if (left && (*left)[0] != 0) {
+        tries_over.reset();
+        return;
+    }
+    // The game's thread writes the result right after the last try: look one frame later.
+    if (!tries_over) {
+        tries_over = heartbeat;
+        return;
+    }
+    if (*tries_over == heartbeat) {
+        return;
+    }
+    trying = false;
+    const auto words = ReadWords<2>(memory, Mail::Done);
+    if (words && (*words)[0] == waiting_number && (*words)[1] != 0) {
+        LOG_INFO(Core, "KARiders debug menu: did not come: result {}", (*words)[1]);
+        Say(Refusal((*words)[1]), now);
     }
 }
 
