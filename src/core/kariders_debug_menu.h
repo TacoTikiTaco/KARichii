@@ -86,6 +86,9 @@ public:
     explicit Pages(std::function<u32(u32)> random_) : random{std::move(random_)} {}
 
     void NextPage();
+    void Close() {
+        page = 0;
+    }
     int Page() const {
         return page;
     }
@@ -128,6 +131,9 @@ public:
 
     /// Takes the buttons player 1 holds and returns the ones the game may see.
     u64 Update(u64 held, Clock::time_point now);
+    /// In place of Update while the player has the menu switched off: closes the page and drops an
+    /// open request. A button the menu took stays hidden from the game until it is let go.
+    u64 Rest(u64 held);
     /// Nothing while no page is open. Safe from any thread.
     std::optional<Line> Text() const;
 
@@ -147,6 +153,7 @@ private:
     u32 heartbeat = 0;
     Clock::time_point last_beat{};
     bool beating = false;
+    bool resting = false; ///< switched off by the player
     std::optional<Request> waiting;
     u32 waiting_number = 0;
     u32 sent_at = 0; ///< in heartbeats

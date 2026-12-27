@@ -266,6 +266,33 @@ TEST_CASE("KARiders debug menu: waits while the game stands still", "[core]") {
     }
 }
 
+TEST_CASE("KARiders debug menu: switched off in a match and on again", "[core]") {
+    Game game;
+    game.answers = false;
+    game.Tap(Button::Down);
+    game.Tap(Button::Down, Button::L);
+    game.Frame(Button::L);
+    game.Frame(Button::L | Button::A);
+    REQUIRE(game.words[3] != game.words[7]);
+    // Off: the box and the open request are gone, and the held buttons stay out of the game.
+    REQUIRE(game.menu.Rest(Button::L | Button::A) == 0);
+    REQUIRE(game.Left() == "(nothing)");
+    REQUIRE(game.words[3] == game.words[7]);
+    REQUIRE(game.menu.Rest(0) == 0);
+    for (const u64 button : {Button::Down, Button::L, Button::L | Button::A}) {
+        REQUIRE(game.menu.Rest(button) == button);
+        REQUIRE(game.Left() == "(nothing)");
+    }
+    game.menu.Rest(0);
+    // On: closed at first, then as before, with the old choice.
+    game.answers = true;
+    game.Frame(0);
+    REQUIRE(game.Left() == "(nothing)");
+    REQUIRE(game.asked.empty());
+    game.Tap(Button::Down);
+    REQUIRE(game.Left() == "FIRE");
+}
+
 TEST_CASE("KARiders debug menu: every item has its own name", "[core]") {
     std::set<std::string_view> names;
     for (int kind = 0; kind <= 152; ++kind) {

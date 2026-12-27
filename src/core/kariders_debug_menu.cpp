@@ -388,6 +388,10 @@ Menu::Menu(MailboxAccess memory_, std::function<bool()> in_room_, std::function<
     : memory{std::move(memory_)}, in_room{std::move(in_room_)}, pages{std::move(random_)} {}
 
 u64 Menu::Update(u64 held, Clock::time_point now) {
+    if (resting) {
+        LOG_INFO(Core, "KARiders debug menu: switched on again");
+        resting = false;
+    }
     const u64 pressed = held & ~last_held;
     last_held = held;
     kept &= held;
@@ -434,6 +438,23 @@ u64 Menu::Update(u64 held, Clock::time_point now) {
             text = std::move(line);
         }
     }
+    return held & ~kept;
+}
+
+u64 Menu::Rest(u64 held) {
+    if (!resting) {
+        LOG_INFO(Core, "KARiders debug menu: switched off");
+        resting = true;
+    }
+    last_held = held;
+    kept &= held;
+    if (waiting) {
+        TakeBack();
+    }
+    pages.Close();
+    message_until = {};
+    std::scoped_lock lock{text_mutex};
+    text.reset();
     return held & ~kept;
 }
 

@@ -10,6 +10,7 @@
 #include <random>
 
 #include "common/logging.h"
+#include "common/settings.h"
 #include "core/core.h"
 #include "core/hle/kernel/k_process.h"
 #include "core/kariders_debug_session.h"
@@ -103,7 +104,12 @@ u64 FilterButtons(u64 held) {
         return held;
     }
     std::scoped_lock lock{session_mutex};
-    return session ? session->Update(held, Clock::now()) : held;
+    if (!session) {
+        return held;
+    }
+    // The switch works while the game runs; what the patch adds does nothing without requests.
+    return Settings::values.kariders_debug_menu.GetValue() ? session->Update(held, Clock::now())
+                                                           : session->Rest(held);
 }
 
 std::optional<Line> CurrentText() {

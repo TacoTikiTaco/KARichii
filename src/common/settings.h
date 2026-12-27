@@ -762,8 +762,13 @@ struct Values {
                                             Category::RendererAdvanced};
 
     // Kirby Air Riders: the City Trial debug menu (core/kariders_debug_session.h).
-    SwitchableSetting<bool> kariders_debug_menu{linkage, false, "kariders_debug_menu",
-                                                Category::RendererAdvanced};
+    SwitchableSetting<bool> kariders_debug_menu{linkage,
+                                                false,
+                                                "kariders_debug_menu",
+                                                Category::RendererAdvanced,
+                                                Specialization::Default,
+                                                true,
+                                                true};
 
     // Hyrule Warriors: Age of Imprisonment: 30 FPS at normal game speed while 60 can't be held,
     // or always (core/hle/service/nx2_frame_interval.h).
