@@ -23,3 +23,16 @@ TEST_CASE("Overlap write-backs stay on only for the tested titles",
     REQUIRE(WritebackDefault(FireEmblemFortunesWeaveProgramId, RendererBackend::Vulkan));
     REQUIRE_FALSE(WritebackDefault(FireEmblemFortunesWeaveProgramId, RendererBackend::Null));
 }
+
+TEST_CASE("Kirby Air Riders has no join write-backs", "[video_core][texture_cache][writeback]") {
+    using namespace VideoCommon::WritebackSwitches;
+    using Settings::RendererBackend;
+    for (const RendererBackend backend : {RendererBackend::Vulkan, RendererBackend::Null}) {
+        REQUIRE_FALSE(JoinWritebackDefault(KirbyAirRidersProgramId, backend));
+        REQUIRE_FALSE(JoinWritebackDefault(0, backend));
+        REQUIRE(JoinWritebackDefault(DuskbloodsNetworkTestProgramId, backend));
+        REQUIRE(JoinWritebackDefault(KirbyForgottenLandNs2eProgramId, backend));
+        REQUIRE(JoinWritebackDefault(FireEmblemFortunesWeaveProgramId, backend) ==
+                (backend == RendererBackend::Vulkan));
+    }
+}
