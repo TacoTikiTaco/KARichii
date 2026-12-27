@@ -549,6 +549,13 @@ struct DeferredStages {
         translations;
 };
 
+/// The fault is known from Kirby Air Riders only. For other games the pass would change most
+/// shaders, and the driver would build them all again.
+[[nodiscard]] bool NeedsMergeLeftoverRemoval(VkDriverId driver_id, u64 program_id) noexcept {
+    return driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY &&
+           program_id == Settings::KirbyAirRidersProgramId;
+}
+
 [[nodiscard]] bool PipelineTexturesFit(std::span<const Shader::IR::Program* const> stages,
                                        const Shader::HostTranslateInfo& host_info) noexcept {
     u32 arrays{};
@@ -958,7 +965,8 @@ PipelineCache::PipelineCache(Tegra::MaxwellDeviceMemoryManager& device_memory_,
         // The arrays are indexed per invocation, which needs nonuniform indexing to be defined.
         .support_handle_table_arrays = device.IsSampledImageArrayNonUniformIndexingSupported(),
         .needs_lrz_disable = driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY,
-        .needs_merge_leftover_removal = driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY,
+        .needs_merge_leftover_removal =
+            NeedsMergeLeftoverRemoval(driver_id, Settings::GetCurrentProgramID()),
         .needs_typeless_read_formats = !formatless_reads,
         .support_storage_image_extended_formats = device.IsStorageImageExtendedFormatsSupported(),
         .index_storage_buffer_array = profile.select_global_memory_buffer &&
@@ -1649,6 +1657,9 @@ void PipelineCache::LoadDiskResources(u64 title_id, std::stop_token stop_loading
         cache_v2.reset();
         pipeline_binaries.reset();
     }
+    // A game started from the home menu comes after this cache was made
+    host_info.needs_merge_leftover_removal =
+        NeedsMergeLeftoverRemoval(device.GetDriverID(), title_id);
 
     namespace StutterTrace = VideoCommon::StutterTrace;
     const auto load_begin = std::chrono::steady_clock::now();
