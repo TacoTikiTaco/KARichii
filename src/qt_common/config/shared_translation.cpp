@@ -483,6 +483,10 @@ std::unique_ptr<TranslationMap> InitializeTranslations(QObject* parent) {
            tr("Lets the game adjust between 30 and 60 FPS using whole-frame timing to maintain "
               "normal game speed. Takes effect after restarting the game and takes precedence over "
               "the 30 FPS mode."));
+    INSERT(Settings, kariders_debug_menu, tr("Kirby Air Riders: City Trial debug menu"),
+           tr("Offline City Trial, game version 1.3.3. D-pad Down turns the pages. On a page, "
+              "hold L and use the D-pad to choose, A and B to do it. Takes effect after "
+              "restarting the game."));
     INSERT(Settings, hyrule_dynamic_fps,
            tr("Hyrule Warriors: Age of Imprisonment: dynamic FPS (experimental)"),
            tr("Drops to 30 FPS with the game's split-screen time step while the game runs below "

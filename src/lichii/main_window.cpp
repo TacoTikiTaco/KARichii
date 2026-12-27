@@ -23,6 +23,7 @@
 #include "common/settings_enums.h"
 #include "common/shutdown_progress.h"
 #include "frontend_common/settings_generator.h"
+#include "render/debug_menu_overlay.h"
 #include "render/performance_overlay.h"
 #ifdef HAS_RESHADE
 #include "configuration/configure_post_processing.h"
@@ -236,6 +237,7 @@ static void KeepOnScreen(QWidget* window) {
 
 // Common //
 #include "common/fs/fs.h"
+#include "common/game_presets.h"
 #include "common/logging.h"
 #include "common/memory_detect.h"
 #include "common/nextendo.h"
@@ -3881,6 +3883,10 @@ bool MainWindow::OnShutdownBegin() {
         perf_overlay->deleteLater();
         perf_overlay = nullptr;
     }
+    if (debug_menu_overlay) {
+        debug_menu_overlay->deleteLater();
+        debug_menu_overlay = nullptr;
+    }
 
     QtCommon::system->SetShuttingDown(true);
     status_bar_update_timer.stop();
@@ -5321,6 +5327,11 @@ void MainWindow::OnLoadComplete() {
 
     if (RunningUnderGamescope()) {
         return;
+    }
+    if (Settings::values.kariders_debug_menu.GetValue() &&
+        QtCommon::system->GetApplicationProcessProgramID() == Settings::KirbyAirRidersProgramId) {
+        delete debug_menu_overlay;
+        debug_menu_overlay = new DebugMenuOverlay(render_window);
     }
     perf_overlay = new PerformanceOverlay(this, render_window);
     OnTogglePerfOverlay();

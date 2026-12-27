@@ -1236,6 +1236,11 @@ add_library(core STATIC
     loader/xci.h
     memory.cpp
     memory.h
+    kariders_debug_menu.cpp
+    kariders_debug_menu.h
+    kariders_debug_patch.inc
+    kariders_debug_session.cpp
+    kariders_debug_session.h
     memory/cheat_engine.cpp
     memory/cheat_engine.h
     memory/dmnt_cheat_types.h
