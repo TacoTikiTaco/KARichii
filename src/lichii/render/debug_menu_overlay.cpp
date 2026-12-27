@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <QFontDatabase>
+#include <QLinearGradient>
 #include <QPainter>
 
 #include "core/kariders_debug_session.h"
@@ -68,10 +69,20 @@ void DebugMenuOverlay::timerEvent(QTimerEvent*) {
 
 void DebugMenuOverlay::paintEvent(QPaintEvent*) {
     QPainter painter(this);
-    painter.fillRect(rect(), QColor(0, 0, 0, 140));
-    painter.setPen(Qt::white);
+    // Dark at the top, clear at the bottom
+    QLinearGradient shade(0, 0, 0, height());
+    shade.setColorAt(0, QColor(0, 0, 0, 140));
+    shade.setColorAt(1, QColor(0, 0, 0, 0));
+    painter.fillRect(rect(), shade);
     const int margin = fontMetrics().horizontalAdvance(QLatin1Char('0'));
     const QRect area = rect().adjusted(margin, 0, -margin, 0);
-    painter.drawText(area, Qt::AlignLeft | Qt::AlignVCenter, m_left);
-    painter.drawText(area, Qt::AlignRight | Qt::AlignVCenter, m_right);
+    const auto write = [&](const QRect& place, const QColor& color) {
+        painter.setPen(color);
+        painter.drawText(place, Qt::AlignLeft | Qt::AlignVCenter, m_left);
+        painter.drawText(place, Qt::AlignRight | Qt::AlignVCenter, m_right);
+    };
+    // A shadow keeps the letters readable where the shade is clear and the game is bright
+    const int offset = std::max(font().pixelSize() / 16, 1);
+    write(area.translated(offset, offset), Qt::black);
+    write(area, Qt::white);
 }
