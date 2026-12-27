@@ -114,14 +114,14 @@ TEST_CASE("KARiders debug menu: the player tools ask for the right thing", "[cor
     game.Tap(Button::Right, Button::L);
     REQUIRE(game.Left() == "CRACKER");
     game.Tap(Button::A, Button::L);
-    REQUIRE(game.asked.back() == std::array<u32, 4>{4, 110, 1, 0});
+    REQUIRE(game.asked.back() == std::array<u32, 4>{2, 110, 1, 0});
 
     game.Tap(Button::Right, Button::L);
     game.Tap(Button::Down, Button::L);
     REQUIRE(game.Left() == "LIGHT");
     game.Tap(Button::A, Button::L);
     REQUIRE(game.asked.back() == std::array<u32, 4>{5, 1, 1, 0});
-    // All the way round: every machine once, none of the three the game cannot stand.
+    // All the way round: every machine once, neither of the two the game cannot stand.
     std::set<u32> machines;
     for (const auto first = game.Left(); machines.empty() || game.Left() != first;) {
         game.Tap(Button::A, Button::L);

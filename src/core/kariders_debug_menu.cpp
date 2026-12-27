@@ -343,7 +343,7 @@ std::optional<Request> Pages::Press(u64 pressed) {
         if (kind == AnyAbility) {
             kind = FirstAbility + random(AbilityCount);
         }
-        return Request{Command::GiveAbility, kind};
+        return Request{Command::Give, kind};
     }
     case Stat:
         if (a != b) {
@@ -352,7 +352,7 @@ std::optional<Request> Pages::Press(u64 pressed) {
         break;
     case PowerUp:
         if (a) {
-            return Request{Command::GiveItem, PowerUps[current]};
+            return Request{Command::Give, PowerUps[current]};
         }
         break;
     case Machine:

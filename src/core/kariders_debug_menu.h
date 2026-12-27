@@ -43,9 +43,8 @@ constexpr u64 Pad = Left | Up | Right | Down;
 
 enum class Command : u32 {
     SpawnItem = 1,
-    GiveAbility = 2,
+    Give = 2, ///< an ability or a held item, in place of whatever the rider has of the two
     ChangeStat = 3,
-    GiveItem = 4,
     SpawnMachine = 5,
 };
 
