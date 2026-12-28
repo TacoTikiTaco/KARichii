@@ -80,6 +80,7 @@ class QAbstractSlider;
 class QMenu;
 class QHBoxLayout;
 class WaitTreeWidget;
+class DebugMenuOverlay;
 class PerformanceOverlay;
 namespace Spotlight {
 class FullscreenHint;
@@ -695,6 +696,7 @@ private:
     BugReporter* bug_reporter{};
     PerformanceOverlay* perf_overlay = nullptr;
     Spotlight::FullscreenHint* screenshot_notice = nullptr;
+    DebugMenuOverlay* debug_menu_overlay = nullptr;
 #ifdef HAS_RESHADE
     ConfigurePostProcessing* post_processing_dialog = nullptr;
 #endif

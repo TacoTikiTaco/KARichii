@@ -39,6 +39,7 @@
 #include "core/hle/nvn/hle_call.h"
 #include "core/hle/nvn/hle_running.h"
 #endif
+#include "core/kariders_debug_session.h"
 #include "core/loader/nso.h"
 #include "core/memory.h"
 
@@ -368,6 +369,16 @@ std::optional<VAddr> AppLoader_NSO::LoadModule(
         }
     }
 
+    // Kirby Air Riders' City Trial debug menu: its game side is a few functions behind .text and
+    // one changed call (core/kariders_debug_session.h).
+    std::optional<u64> kariders_mailbox_offset;
+    if (Settings::values.kariders_debug_menu.GetValue() && name == "main" &&
+        process.GetProgramId() == Settings::KirbyAirRidersProgramId) {
+        kariders_mailbox_offset = Core::KaridersDebugMenu::PatchMain(
+            std::span(codeset.memory).subspan(module_start),
+            Common::HexToString(nso_header.build_id));
+    }
+
     // Mario Kart World selects a 1- or 2-vblank frame mode in its main loop. Force its native
     // 30 FPS mode, or let it choose dynamically. In dynamic mode the game keeps a time account
     // (frame cost - interval * 16.67 ms) and advances 1 or 2 steps per frame, so it stays in real
@@ -674,6 +685,10 @@ std::optional<VAddr> AppLoader_NSO::LoadModule(
         process.SetMkwDynamicFpsPatchApplied(mkw_dynamic_fps_patch_applied);
         process.SetMkwFrameModeAddress(
             mkw_mode_word_offset != 0 ? load_base + module_start + mkw_mode_word_offset : 0);
+    }
+    if (kariders_mailbox_offset) {
+        Core::KaridersDebugMenu::Start(system,
+                                       load_base + module_start + *kariders_mailbox_offset);
     }
     if (frame_rate_unlocked) {
         process.SetFrameRateUnlocked(true);

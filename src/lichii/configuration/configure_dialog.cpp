@@ -781,6 +781,7 @@ void ConfigureDialog::SetupGraphics(int graphics) {
                                  QStringLiteral("anti_aliasing"),
                                  QStringLiteral("ocarina_fsr"),
                                  QStringLiteral("oot_anti_aliasing"),
+                                 QStringLiteral("kariders_debug_menu"),
                                  QStringLiteral("mkw_30fps"),
                                  QStringLiteral("mkw_60fps"),
                                  QStringLiteral("mkw_60fps_fallback"),

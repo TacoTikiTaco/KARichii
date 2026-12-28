@@ -95,6 +95,7 @@
 #include "core/loader/loader.h"
 #include "core/loader/nx.h"
 #include "core/memory.h"
+#include "core/kariders_debug_session.h"
 #include "core/memory/cheat_engine.h"
 #include "core/perf_stats.h"
 #include "core/reporter.h"
@@ -857,6 +858,8 @@ struct System::Impl {
         // they crashed it (a null ServiceManager at a stop, #1950). Its destructor waits for a
         // run in progress.
         cheat_engine.reset();
+        // The debug menu reads the same memory, from the controller's update.
+        KaridersDebugMenu::Stop();
 
         // Once powered off, services stop writing replies, so a guest thread whose IPC call
         // completes would read its own request back and abort (2010-0212, a Userspace PANIC on

@@ -14,6 +14,7 @@
 #include "core/hle/kernel/k_event.h"
 #include "core/hle/kernel/k_readable_event.h"
 #include "core/hle/service/kernel_helpers.h"
+#include "core/kariders_debug_session.h"
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_core.h"
 #include "hid_core/hid_result.h"
@@ -464,8 +465,12 @@ void NPad::RequestPadStateUpdate(Kernel::KernelCore& kernel, u64 aruid, Core::HI
 
     auto& pad_entry = controller.npad_pad_state;
     auto& trigger_entry = controller.npad_trigger_state;
-    const auto button_state = controller.device->GetNpadButtons();
+    auto button_state = controller.device->GetNpadButtons();
     const auto stick_state = controller.device->GetSticks();
+    if (npad_id == Core::HID::NpadIdType::Player1 || npad_id == Core::HID::NpadIdType::Handheld) {
+        button_state.raw = static_cast<Core::HID::NpadButton>(
+            Core::KaridersDebugMenu::FilterButtons(static_cast<u64>(button_state.raw)));
+    }
 
     using btn = Core::HID::NpadButton;
     pad_entry.npad_buttons.raw = btn::None;
