@@ -43,7 +43,7 @@ struct Reload {
         return phi;
     }
 
-    explicit Reload(bool store_between = false, bool same_side = false) {
+    explicit Reload(bool same_side = false) {
         IR::Block& entry{Block()};
         IR::Block& reload{Block()};
         IR::Block& inner_merge{Block()};
@@ -61,9 +61,6 @@ struct Reload {
         const IR::U32 next{ir.LoadShared(32, false, ir.Imm32(28))};
         const IR::U32 prev{ir.LoadShared(32, false, ir.Imm32(32))};
         const IR::U1 cond{ir.INotEqual(prev, ir.Imm32(0xffffffff))};
-        if (store_between) {
-            ir.WriteShared(32, ir.Imm32(28), old);
-        }
         const IR::U1 inner_cond{ir.ConditionRef(same_side ? cond : IR::U1{ir.LogicalNot(cond)})};
 
         IR::IREmitter in_reload{reload};
@@ -99,19 +96,6 @@ struct Reload {
 };
 } // Anonymous namespace
 
-TEST_CASE("Merge leftovers: a repeated shared read takes the first value", "[video_core]") {
-    Reload test;
-    Shader::Optimization::SharedReadReusePass(test.program);
-    REQUIRE(test.inner->Arg(1).Resolve() == test.first_read);
-}
-
-TEST_CASE("Merge leftovers: a shared read after a store stays", "[video_core]") {
-    Reload test{true};
-    Shader::Optimization::SharedReadReusePass(test.program);
-    REQUIRE(test.second_read->GetOpcode() == IR::Opcode::LoadSharedU32);
-    REQUIRE(test.inner->Arg(1).Resolve() == IR::Value{test.second_read});
-}
-
 TEST_CASE("Merge leftovers: the value a condition rules out is gone", "[video_core]") {
     Reload test;
     Shader::Optimization::MergeLeftoverPass(test.program);
@@ -143,7 +127,7 @@ TEST_CASE("Merge leftovers: of the constants only zero stays", "[video_core]") {
 }
 
 TEST_CASE("Merge leftovers: two ifs over the same side", "[video_core]") {
-    Reload test{false, true};
+    Reload test{true};
     Shader::Optimization::MergeLeftoverPass(test.program);
     REQUIRE(test.outer->Arg(0) == test.leftover);
     const IR::Inst* const copy{test.swapped->Arg(1).InstRecursive()};

@@ -36,3 +36,12 @@ TEST_CASE("Kirby Air Riders has no join write-backs", "[video_core][texture_cach
                 (backend == RendererBackend::Vulkan));
     }
 }
+
+TEST_CASE("Only Kirby and the Forgotten Land resizes targets without write-backs",
+          "[video_core][texture_cache][writeback]") {
+    using namespace VideoCommon::WritebackSwitches;
+    STATIC_REQUIRE(SkipsResizedTargets(KirbyForgottenLandNs2eProgramId));
+    STATIC_REQUIRE_FALSE(SkipsResizedTargets(DuskbloodsNetworkTestProgramId));
+    STATIC_REQUIRE_FALSE(SkipsResizedTargets(FireEmblemFortunesWeaveProgramId));
+    STATIC_REQUIRE_FALSE(SkipsResizedTargets(0));
+}

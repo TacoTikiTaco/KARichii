@@ -67,6 +67,8 @@ public:
 
     [[nodiscard]] u64 ReadInstruction(u32 address) final;
 
+    [[nodiscard]] u32 ProgramSizeLimit() const override;
+
     [[nodiscard]] u32 TranslateProgramAddress(u32 address) const override;
 
     [[nodiscard]] bool IsNativeProgram() const override;
@@ -96,6 +98,9 @@ public:
     [[nodiscard]] size_t CachedSizeBytes() const noexcept;
 
     [[nodiscard]] size_t ReadSizeBytes() const noexcept;
+
+    /// Whether every instruction read is within the largest program from the start address
+    [[nodiscard]] bool ReadInsideProgram() const noexcept;
 
     [[nodiscard]] size_t SourceSizeBytes() const noexcept {
         return native_source_size;
@@ -335,8 +340,8 @@ private:
 };
 
 /// A cache record lacks the native compute local memory layout its translation reads: made before
-/// the layout was recorded. The game's dispatch translates the program from live state. A precache
-/// file entry records none either, but is translated with a guess (GuessMissing).
+/// the layout was recorded, or a precache file entry, which records no reads. The game's dispatch
+/// translates the program from live state.
 class MissingLocalMemoryLayout final : public Shader::LogicError {
 public:
     MissingLocalMemoryLayout() : Shader::LogicError{"Uncached native local memory layout"} {}
@@ -352,9 +357,7 @@ struct GuessMissing {
     Shader::TexturePixelFormat pixel_format{static_cast<Shader::TexturePixelFormat>(16)};
     bool storage_pointer_bank0{true};  ///< Bank 0 always held storage pointers in the test title's records
     bool storage_pointer_other{false}; ///< Banks 1-4 never did (95% identical SPIR-V offline)
-    /// High part of native compute local memory: 0 in all of Kirby Air Riders' recorded programs
-    /// that use local memory (672 in one cache)
-    u32 local_memory_high{0};
+    bool low_only_local_memory{};
 };
 
 class FileEnvironment final : public Shader::Environment {
@@ -380,6 +383,8 @@ public:
     [[nodiscard]] size_t MemorySize() const;
 
     [[nodiscard]] u64 ReadInstruction(u32 address) override;
+
+    [[nodiscard]] u32 ProgramSizeLimit() const override;
 
     [[nodiscard]] u32 TranslateProgramAddress(u32 address) const override;
 
@@ -582,6 +587,28 @@ public:
 
     u32 bank;
 };
+
+/// What the headers bound now say about the textures that a pipeline's translation samples at
+/// pixel coordinates (Shader::Info::rect_textures), one bit each in the order of its stages.
+struct RectTextureHeaders {
+    u32 count{};
+    u32 rect{};  ///< The coordinates are pixels
+    u32 bound{}; ///< Not the null texture, whose coordinates don't matter
+
+    /// Whether a translation made with `translated_rect` as its rect bits fits these headers.
+    [[nodiscard]] bool Fit(u32 translated_rect) const noexcept {
+        return ((rect ^ translated_rect) & bound) == 0;
+    }
+    /// The rect bits of the translation that recorded the textures.
+    [[nodiscard]] u32 AllRect() const noexcept {
+        return static_cast<u32>((u64{1} << count) - 1);
+    }
+};
+
+/// Adds a stage's textures to the headers; those past 32 are left out.
+void ReadRectTextureHeaders(RectTextureHeaders& headers, const Shader::Info& info,
+                            const Tegra::Engines::Maxwell3D& maxwell3d,
+                            Tegra::MemoryManager& gpu_memory, size_t stage);
 
 /// Throws ComputeHandleBankError when a compute program's texture or image descriptor reads its
 /// handle from a constant buffer past the eight compute has (KeplerCompute::NumConstBuffers): the
