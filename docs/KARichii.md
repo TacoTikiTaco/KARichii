@@ -8,8 +8,6 @@ You need your own console, game, keys and firmware. None of them come with KARic
 
 ## City Trial debug menu
 
-*(newer than the first download, `karichii-85dd2ce`)*
-
 Give yourself copy abilities, weapons and patches, drop any item and put down machines, with the controller, in the middle of a City Trial. It is made after the menu in Kirby Air Ride on the GameCube. It is **off** until you turn it on: right-click the game, choose **Game settings** (Ctrl+E), and switch on **City Trial debug menu** under Kirby Air Riders. Do that before you start the game; after that you can switch it off and on during a match.
 
 | Press | What happens |
@@ -45,7 +43,7 @@ Give yourself copy abilities, weapons and patches, drop any item and put down ma
 - Matches are saved for Collection > Replay and can be watched.
 - "Precompile All Shaders" prepares this game's effects properly. That takes a while once (about 18 minutes here) and removes most of the stops in the first matches.
 
-**Amiibo** (newer than the first download, `karichii-85dd2ce`)
+**Amiibo**
 - The amiibo page in Extras works with amiibo files. The game used to stop there with error 2115-0080. When the game asks for a figure, choose the file with Emulation > Load/Remove Amiibo (F2).
 - The game saves to the file with the figure's own ID, as it does on a real figure. The ID used to be wrong for some kinds of file.
 - Figures of some other series are no longer taken for cards, and cards no longer for figures.
