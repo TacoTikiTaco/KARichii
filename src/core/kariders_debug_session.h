@@ -18,6 +18,9 @@ class System;
 /// controller and the mailbox. One session at a time.
 namespace Core::KaridersDebugMenu {
 
+/// Bytes the game side wants behind an image of `main` of this size; 0 for every version but 1.3.3.
+u32 RoomBehindMain(u64 image_size, std::string_view build_id);
+
 /// Puts the game side into the image of `main` (its first byte is offset 0). Only version 1.3.3,
 /// and only while the two places it writes to hold what they should; returns the mailbox's offset.
 std::optional<u64> PatchMain(std::span<u8> image, std::string_view build_id);

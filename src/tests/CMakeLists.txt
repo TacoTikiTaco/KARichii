@@ -170,6 +170,7 @@ add_executable(tests
     core/cheat_parser.cpp
     core/cheat_vm.cpp
     core/kariders_debug_menu.cpp
+    core/kariders_debug_session.cpp
     core/builtin_font_glyphs.cpp
     core/parser_regressions.cpp
     core/error_applet_code.cpp

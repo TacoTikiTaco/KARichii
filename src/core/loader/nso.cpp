@@ -369,14 +369,25 @@ std::optional<VAddr> AppLoader_NSO::LoadModule(
         }
     }
 
-    // Kirby Air Riders' City Trial debug menu: its game side is a few functions behind .text and
-    // one changed call (core/kariders_debug_session.h).
+    // Kirby Air Riders' City Trial debug menu: its game side is a few functions in a region of their
+    // own behind the module and one changed call (core/kariders_debug_session.h). The region belongs
+    // to the data segment: the game's loader would take a second executable one for a module.
     std::optional<u64> kariders_mailbox_offset;
-    if (Settings::values.kariders_debug_menu.GetValue() && name == "main" &&
-        process.GetProgramId() == Settings::KirbyAirRidersProgramId) {
-        kariders_mailbox_offset = Core::KaridersDebugMenu::PatchMain(
-            std::span(codeset.memory).subspan(module_start),
-            Common::HexToString(nso_header.build_id));
+    if (Settings::values.kariders_debug_menu.GetValue() && name == "main") {
+        // Computing the layout and loading must agree on the size, and the process has no program id
+        // yet when the layout is computed: the build id decides about the room.
+        const auto build_id = Common::HexToString(nso_header.build_id);
+        const u32 room =
+            Core::KaridersDebugMenu::RoomBehindMain(image_size - module_start, build_id);
+        if (room != 0) {
+            codeset.DataSegment().size += room;
+            image_size += room;
+            codeset.memory.resize(image_size);
+        }
+        if (process.GetProgramId() == Settings::KirbyAirRidersProgramId) {
+            kariders_mailbox_offset = Core::KaridersDebugMenu::PatchMain(
+                std::span(codeset.memory).subspan(module_start), build_id);
+        }
     }
 
     // Mario Kart World selects a 1- or 2-vblank frame mode in its main loop. Force its native

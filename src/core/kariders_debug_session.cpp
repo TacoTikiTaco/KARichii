@@ -40,6 +40,10 @@ u32 RandomBelow(u32 count) {
 
 } // Anonymous namespace
 
+u32 RoomBehindMain(u64 image_size, std::string_view build_id) {
+    return build_id.starts_with(PatchBuildId) && image_size == CodeOffset ? CodeRoom : 0;
+}
+
 std::optional<u64> PatchMain(std::span<u8> image, std::string_view build_id) {
     if (!build_id.starts_with(PatchBuildId)) {
         LOG_WARNING(Loader, "KARiders debug menu: needs version 1.3.3, not build {}", build_id);
