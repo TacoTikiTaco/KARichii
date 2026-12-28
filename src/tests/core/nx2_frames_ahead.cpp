@@ -84,11 +84,12 @@ using Limit = Service::Nx2FrameWaitLimit;
 using Activity = Limit::Activity;
 using namespace std::chrono_literals;
 
-/// How long a wait lasts that looks every 50 ms and sees `at(elapsed)`.
+/// How long a wait lasts that looks every 50 ms and sees `at(elapsed)`. The present it belongs to
+/// began `earlier`.
 template <typename At>
-std::chrono::milliseconds Waits(bool patient, At&& at) {
-    const Limit::Clock::time_point start{};
-    Limit limit{patient, start, at(0ms)};
+std::chrono::milliseconds Waits(bool patient, At&& at, std::chrono::milliseconds earlier = 0ms) {
+    const Limit::Clock::time_point start{std::chrono::hours{1}};
+    Limit limit{patient, start - earlier, start, at(0ms)};
     std::chrono::milliseconds elapsed{};
     while (!limit.Expired(start + elapsed, at(elapsed)) && elapsed < 200s) {
         elapsed += 50ms;
@@ -129,4 +130,17 @@ TEST_CASE("NX2 a patient frame wait lasts while the GPU side moves", "[core][nx2
 TEST_CASE("NX2 a patient frame wait ends after a minute", "[core][nx2_frames_ahead]") {
     REQUIRE(Waits(true, [](auto) { return Activity{true, false, 0, 0}; }) == 60s);
     REQUIRE(Waits(true, [](auto t) { return Activity{false, false, u64(t.count()), 0}; }) == 60s);
+}
+
+TEST_CASE("NX2 the two frame waits of one present share the minute", "[core][nx2_frames_ahead]") {
+    const auto busy = [](std::chrono::milliseconds t) {
+        return Activity{true, false, u64(t.count()), u64(t.count())};
+    };
+    const auto still = [](auto) { return Activity{false, false, 7, 9}; };
+    REQUIRE(Waits(true, busy) == 60s);
+    REQUIRE(Waits(true, busy, 45s) == 15s);
+    // The 4 s in which nothing moves count from the start of each wait.
+    REQUIRE(Waits(true, still, 45s) == 4s);
+    // Every other game keeps 4 s for each wait.
+    REQUIRE(Waits(false, busy, 45s) == 4s);
 }

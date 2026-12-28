@@ -322,14 +322,17 @@ private:
         auto& manager = system.Host1x().GetSyncpointManager();
         request.syncpoint = syncpoint;
         request.value = static_cast<u32>(value);
-        // The SDK asks for the same value again every 100 ms while it waits.
-        std::erase_if(m_first_asked, [&manager](const auto& asked) {
-            return manager.IsReadyGuest(asked.first.first, asked.first.second);
-        });
-        request.first_asked = m_first_asked
-                                  .try_emplace({syncpoint, request.value},
-                                               std::chrono::steady_clock::now())
-                                  .first->second;
+        // The SDK asks for the same value again every 100 ms while it waits. Only FinishLongWait
+        // looks at the time of the first request.
+        if (Nx2PatientPresent(system.GetApplicationProcessProgramID())) {
+            std::erase_if(m_first_asked, [&manager](const auto& asked) {
+                return manager.IsReadyGuest(asked.first.first, asked.first.second);
+            });
+            request.first_asked = m_first_asked
+                                      .try_emplace({syncpoint, request.value},
+                                                   std::chrono::steady_clock::now())
+                                      .first->second;
+        }
         request.pending = true;
         // The action runs on the thread that reaches the value, or inline if it is already
         // reached.
@@ -377,7 +380,7 @@ private:
             return;
         }
         auto& kernel = system.Kernel();
-        Nx2FrameWaitLimit limit{true, start, Nx2GpuActivity(system)};
+        Nx2FrameWaitLimit limit{true, start, start, Nx2GpuActivity(system)};
         Kernel::KSynchronizationObject* object = &event.GetReadableEvent();
         while (request.pending && system.IsPoweredOn() &&
                !limit.Expired(std::chrono::steady_clock::now(), Nx2GpuActivity(system))) {
@@ -2388,6 +2391,7 @@ private:
         const bool ahead_wait_yields = Nx2AheadWaitYields(frames_ahead_setting, app_program_id);
         m_patient_waits = Nx2PatientPresent(app_program_id);
         const auto entered = std::chrono::steady_clock::now();
+        m_present_start = entered;
         static const bool fence_trace = [] {
             const char* value = std::getenv("EDEN_NX2_PRESENT_FENCE_TRACE");
             return value != nullptr && value[0] == '1';
@@ -2618,6 +2622,7 @@ private:
     u32 m_wait_timeouts{};
     u32 m_long_waits{};
     bool m_patient_waits{};
+    std::chrono::steady_clock::time_point m_present_start{};
     struct PresentStats {
         long long frame_us{}, fence_us{}, composite_us{}, pace_us{}, max_fence_us{};
         long long max_frame_us{}, hitches{}, vblanks{}, requested_us{};
@@ -3022,7 +3027,7 @@ private:
         const auto activity = [this] { return Nx2GpuActivity(system); };
         const u64 built_before =
             VideoCommon::g_nx2_render_progress.built.load(std::memory_order_relaxed);
-        Nx2FrameWaitLimit limit{m_patient_waits, start, activity()};
+        Nx2FrameWaitLimit limit{m_patient_waits, m_present_start, start, activity()};
         if (!syncpoints.IsReadyGuest(fence_id, fence_value)) {
             // Fixed waits suspend the guest service thread so its core can run other work.
             // Adaptive waits retain their semaphore escape path below.

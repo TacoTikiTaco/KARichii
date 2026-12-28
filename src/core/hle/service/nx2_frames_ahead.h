@@ -86,7 +86,8 @@ inline constexpr u64 HogwartsLegacy = 0x04009570209F8000ULL;
 }
 
 /// When a present stops waiting for a frame's fence: after 4 s, or, for a patient one, after 4 s
-/// in which the GPU side did not move, and after a minute in any case.
+/// in which the GPU side did not move, and a minute after `present_start` in any case: a present
+/// can wait for two fences in a row.
 class Nx2FrameWaitLimit {
 public:
     using Clock = std::chrono::steady_clock;
@@ -101,8 +102,10 @@ public:
         u64 chunks;
     };
 
-    constexpr Nx2FrameWaitLimit(bool patient_, Clock::time_point start_, const Activity& activity)
-        : patient{patient_}, start{start_}, last_move{start_}, last{activity} {}
+    constexpr Nx2FrameWaitLimit(bool patient_, Clock::time_point present_start_,
+                                Clock::time_point start_, const Activity& activity)
+        : patient{patient_}, present_start{present_start_}, start{start_}, last_move{start_},
+          last{activity} {}
 
     /// Whether to give up now.
     [[nodiscard]] constexpr bool Expired(Clock::time_point now, const Activity& activity) {
@@ -116,11 +119,12 @@ public:
             last_move = now;
         }
         last = activity;
-        return now - last_move >= Quiet || now - start >= Longest;
+        return now - last_move >= Quiet || now - present_start >= Longest;
     }
 
 private:
     bool patient;
+    Clock::time_point present_start;
     Clock::time_point start;
     Clock::time_point last_move;
     Activity last;
