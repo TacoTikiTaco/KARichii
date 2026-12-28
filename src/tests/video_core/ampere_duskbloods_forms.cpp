@@ -73,10 +73,10 @@ TEST_CASE("Ampere geometry exit models Duskbloods billboard bodies", "[video_cor
 }
 
 TEST_CASE("Ampere geometry exit still rejects reads of the setup state", "[video_core][ampere]") {
-    // The TLD reads R3 as its y coordinate before anything writes it.
-    const auto code = GeometryProgram({{
-        {{0x00007805, 0, 0x0001ff00, 0x001fcc00}},
-        {{0x00007b66, 0x31c01003, 0x009e0d02, 0x000f4200}},
+    // S2R R0; the TLD reads R1 as its y coordinate before anything writes it.
+    auto code = GeometryProgram({{
+        {{0x00007919, 0, 0x00001d00, 0x001e2200}},
+        {{0x00007b66, 0x31c01001, 0x009e0d02, 0x000f4200}},
         {{0x00037919, 0, 0x00001d00, 0x000e2400}},
         {{0x0400720c, 0xff, 0x03f03070, 0x000fc600}},
         Nop,
@@ -87,6 +87,9 @@ TEST_CASE("Ampere geometry exit still rejects reads of the setup state", "[video
     const auto envelope = AnalyzeGeometryExit(code);
     REQUIRE(envelope.error == "native body reads exit setup state");
     REQUIRE(envelope.error_offset == 6 * 16);
+    // R3 keeps the handler's offset.
+    code[6].words[1] = 0x31c01003;
+    REQUIRE(static_cast<bool>(AnalyzeGeometryExit(code)));
 }
 
 TEST_CASE("Ampere geometry exit reads uniform guards as uniform predicates", "[video_core][ampere]") {
@@ -116,12 +119,12 @@ TEST_CASE("Ampere geometry exit reads uniform guards as uniform predicates", "[v
 
 TEST_CASE("Ampere geometry exit reads a multisample fetch's coordinates and sample only",
           "[video_core][ampere]") {
-    // CS2R.64 R0; TLD.MS.LZ 2D from (R4, R5), sample R2; S2R R3; ISETP P0. The fetch reads R2 and
-    // not R3 (still setup state), which a coordinate group from Rb would include.
+    // S2R R0; TLD.MS.LZ 2D from (R4, R5), sample R0; S2R R1; ISETP P0. The fetch reads R0 and
+    // not R1 (still setup state), which a coordinate group from Rb would include.
     const auto code = GeometryProgram({{
-        {{0x00007805, 0, 0x0001ff00, 0x001fcc00}},
-        {{0x04007b66, 0x31c01002, 0x009e4d02, 0x000f4200}},
-        {{0x00037919, 0, 0x00001d00, 0x000e2400}},
+        {{0x00007919, 0, 0x00001d00, 0x001e2200}},
+        {{0x04007b66, 0x31c01000, 0x009e4d02, 0x000f4200}},
+        {{0x00017919, 0, 0x00001d00, 0x000e2400}},
         {{0x0400720c, 0xff, 0x03f03070, 0x000fc600}},
         Nop,
         Nop,
@@ -135,14 +138,14 @@ TEST_CASE("Ampere geometry exit reads a multisample fetch's coordinates and samp
 
 TEST_CASE("Ampere geometry exit reads three registers of a 3D, array or offset fetch",
           "[video_core][ampere]") {
-    // CS2R.64 R0; TLD.LZ from (R4, R5) and R2; S2R R3; ISETP P0. R3 is still setup state.
+    // S2R R0; TLD.LZ from (R4, R5) and R0; S2R R1; ISETP P0. R1 is still setup state.
     for (const u32 dimension : {1U, 2U, 5U}) {
         CAPTURE(dimension);
         const u32 offsets = dimension == 1 ? 1U << 12 : 0U; // .AOFFI
         const auto code = GeometryProgram({{
-            {{0x00007805, 0, 0x0001ff00, 0x001fcc00}},
-            {{0x04007b66, 0x11c01002 | dimension << 29, 0x009e0d02 | offsets, 0x000f4200}},
-            {{0x00037919, 0, 0x00001d00, 0x000e2400}},
+            {{0x00007919, 0, 0x00001d00, 0x001e2200}},
+            {{0x04007b66, 0x11c01000 | dimension << 29, 0x009e0d02 | offsets, 0x000f4200}},
+            {{0x00017919, 0, 0x00001d00, 0x000e2400}},
             {{0x0400720c, 0xff, 0x03f03070, 0x000fc600}},
             Nop,
             Nop,
@@ -152,7 +155,7 @@ TEST_CASE("Ampere geometry exit reads three registers of a 3D, array or offset f
         const auto envelope = AnalyzeGeometryExit(code);
         INFO(envelope.error << " at " << envelope.error_offset);
         CHECK(static_cast<bool>(envelope));
-        // With a level it reads R3 too.
+        // With a level it reads R1 too.
         auto level = code;
         level[6].words[2] |= 2U << 23;
         CHECK(AnalyzeGeometryExit(level).error == "native body reads exit setup state");
